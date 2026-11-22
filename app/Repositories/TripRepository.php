@@ -224,12 +224,15 @@ class TripRepository
         // Cards and their prices use the same inclusive departure-date range.
         $ids = implode(',', array_map('intval', array_column($tours, 'id')));
         $periods = DB::select("SELECT d.* FROM ($seatSql) d WHERE d.tour_id IN ($ids) AND d.active=1 AND ((d.private_rates IS NULL AND d.start_date >= $today) OR (d.private_rates IS NOT NULL AND d.end_date >= $today)) AND d.price_per_person>0 $window ORDER BY d.start_date,d.id");
+        // One grouped read per listing; the (tour_id,day_number) key covers it.
+        $meals = array_column(DB::select("SELECT tour_id,SUM(COALESCE(breakfast,0)+COALESCE(lunch,0)+COALESCE(dinner,0)) meals FROM tour_days WHERE tour_id IN ($ids) GROUP BY tour_id"), 'meals', 'tour_id');
         $byTour = [];
         $levels = $this->package_levels->all();
         foreach ($periods as $period) {
             $byTour[$period['tour_id']][] = DepartureDiscount::apply($this->package_levels->hydrate($period, $levels));
         }
         foreach ($tours as &$tour) {
+            $tour['meal_count'] = (int) ($meals[$tour['id']] ?? 0);
             $tour['card_periods'] = $this->resolve_periods($byTour[$tour['id']] ?? []);
             if ($tour['program_type'] === 'private') {
                 $tour['card_periods'] = array_values(array_filter($tour['card_periods'], function ($d) use ($tour, $filters) {
