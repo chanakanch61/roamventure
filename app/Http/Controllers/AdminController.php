@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Repositories\HotelLibraryRepository;
 use App\Support\DepartureDiscount;
 use App\Support\PrivatePackage;
+use App\Support\TourAddons;
 use App\Support\VehicleOptions;
 use DateTime;
 use Illuminate\Database\QueryException;
@@ -814,6 +815,11 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             // Legacy: validation_errors('',' ') puts a space after each message.
             $error = ! $rate ? 'รอบหรือราคานี้มีการเปลี่ยนแปลง กรุณาเลือกใหม่' : (! $valid ? strip_tags(str_replace('</p>', ' ', $validationErrors)) : '');
             $error = $this->trips->booking_plan_error($rate, $count, $rooms, $quote) ?: $error;
+            $addons = request()->post('addons');
+            if (! $error && $rate) {
+                TourAddons::select($rate['package_rate'] ?? null, $addons, $addonError);
+                $error = $addonError;
+            }
             if (! in_array($status, ['new', 'contacted', 'confirmed'], true)) {
                 $error = 'สถานะเริ่มต้นไม่ถูกต้อง';
             } elseif (! $hours || $hours < 1 || $hours > 720) {
@@ -822,7 +828,7 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             $back = base_url().'admin/bookings/new?'.http_build_query(['tour' => $rate['tour_id'] ?? request()->post('tour_id'), 'departure' => is_scalar($departureId) ? $departureId : '']);
             if ($error) {
                 session()->flash('error', $error);
-                session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'admin_note', 'status', 'payment_hours'])));
+                session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'admin_note', 'status', 'payment_hours', 'addons'])));
                 redirect_to($back);
             }
             $note = trim((string) request()->post('admin_note'));
@@ -830,7 +836,7 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             foreach (['customer_name', 'phone', 'email', 'line_id', 'note'] as $key) {
                 $fields[$key] = trim((string) request()->post($key));
             }
-            $booking = $this->trips->create_booking($rate, ['traveler_count' => $count, 'rooms' => $rooms, 'quote' => $quote, 'travel_date' => $privateStart, 'package_level' => $privateLevel], $fields);
+            $booking = $this->trips->create_booking($rate, ['traveler_count' => $count, 'rooms' => $rooms, 'quote' => $quote, 'travel_date' => $privateStart, 'package_level' => $privateLevel, 'addons' => $addons], $fields);
             if (is_string($booking)) {
                 session()->flash('error', $booking);
                 redirect_to($back);

@@ -93,7 +93,9 @@ class PrivatePackage
                 $errors[] = 'ส่วนลดของแต่ละแถวต้องเป็นจำนวนเต็ม 0–'.DepartureDiscount::MAX_PERCENT.' %';
                 $discount = 0;
             }
-            $result[] = ['level_id' => (int) $catalog['id'], 'level' => $level, 'min' => $min, 'max' => $max, 'price' => number_format((float) $price, 2, '.', ''), 'discount' => (int) $discount, 'details' => trim($details)];
+            // Extras priced on this row (Thai-speaking guide ...). Left out when none, so older rows stay as they were.
+            $addons = TourAddons::parse_rate($row['addons'] ?? null, $errors);
+            $result[] = ['level_id' => (int) $catalog['id'], 'level' => $level, 'min' => $min, 'max' => $max, 'price' => number_format((float) $price, 2, '.', ''), 'discount' => (int) $discount, 'details' => trim($details)] + ($addons ? ['addons' => $addons] : []);
         }
 
         return $result;
@@ -162,7 +164,7 @@ class PrivatePackage
                 [$periodStart, $periodEnd] = self::window($dep);
                 $snapshot = $rate + ['period_start' => $periodStart, 'period_end' => $periodEnd, 'anytime' => self::anytime($dep) ? 1 : 0,'deposit_per_person' => $dep['deposit_per_person'], 'deposit_enabled' => $dep['deposit_enabled'], 'deposit_cutoff_days' => $dep['deposit_cutoff_days'], 'balance_due_days' => $dep['balance_due_days']];
 
-                return array_replace($dep, ['start_date' => $start, 'end_date' => $end, 'price_per_person' => $rate['price'], 'capacity' => $rate['max'], 'seats_available' => $rate['max'], 'package_snapshot' => json_encode($snapshot,JSON_UNESCAPED_UNICODE)]);
+                return array_replace($dep, ['start_date' => $start, 'end_date' => $end, 'price_per_person' => $rate['price'], 'capacity' => $rate['max'], 'seats_available' => $rate['max'], 'package_snapshot' => json_encode($snapshot,JSON_UNESCAPED_UNICODE), 'package_rate' => $rate]);
             }
         }
 

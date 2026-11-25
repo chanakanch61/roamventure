@@ -1,6 +1,10 @@
 <?php
 $adminBooking=!empty($admin_booking);
 $recaptchaKey=$adminBooking ? '' : app(\App\Support\Recaptcha::class)->site_key();
+// Extras priced on any rate row of these periods (TourAddons). Each rate row carries its own prices, which the
+// script reads from departure-data; the server prices them again on submit.
+$offeredAddons=$isPrivate ? \App\Support\TourAddons::offered_types($available) : [];
+$oldAddons=is_array($old['addons'] ?? null) ? $old['addons'] : [];
 if ($isPrivate) {
  $bookingToday=date('Y-m-d'); $firstStarts=[]; $lastStarts=[];
  foreach ($available as $period) {
@@ -36,8 +40,18 @@ if ($isPrivate) {
  <div class="quantity-control"><button type="button" id="room-<?= $type ?>-minus" aria-label="ลดจำนวน<?= $room[0] ?>" aria-controls="room-<?= $type ?>-count" disabled><i class="material-icons" aria-hidden="true">remove</i></button><div><input type="number" name="<?= $type ?>_rooms" id="room-<?= $type ?>-count" min="0" max="500" step="1" value="0" required disabled aria-label="จำนวน<?= $room[0] ?>" aria-describedby="room-help"><span>ห้อง</span></div><button type="button" id="room-<?= $type ?>-plus" aria-label="เพิ่มจำนวน<?= $room[0] ?>" aria-controls="room-<?= $type ?>-count" disabled><i class="material-icons" aria-hidden="true">add</i></button></div></div>
  <?php endforeach ?>
  <small id="room-help" aria-live="polite">เลือกวันเดินทางก่อน แล้วระบุจำนวนห้องพัก</small></fieldset>
- <?php if (!$adminBooking): ?></details></div><?php endif ?>
- <div class="booking-total" aria-live="polite"><div><span>ราคาทัวร์ต่อท่าน (ทั้งทริป)</span><strong id="price-person">—</strong></div><div><span>ค่าทัวร์ <span id="base-count"></span></span><b id="base-total">—</b></div><div><span>ค่าพักเดี่ยวเพิ่ม <span id="supplement-count"></span></span><b id="supplement-total">—</b></div><div class="booking-discount-row" id="discount-row" hidden><span>ส่วนลด <span id="discount-label"></span></span><b id="discount-total">—</b></div><div class="grand-total"><span>ยอดรวมทั้งหมด</span><strong id="price-total">—</strong></div><small><?= $isPrivate ? 'กรุ๊ปส่วนตัว · ทีมงานตรวจสอบรถ โรงแรม และบริการก่อนยืนยัน' : 'คำขอยังไม่กันที่นั่ง ตัดที่นั่งเมื่อทีมงานยืนยันแล้ว' ?></small></div>
+ <?php if (!$adminBooking): ?></details><?php endif ?>
+ <?php if ($offeredAddons): ?>
+ <?php if (!$adminBooking): ?><details class="booking-expand addon-details" id="addon-details" name="booking-option"><summary><span>บริการเสริม</span><b id="addon-summary">ไม่เลือก</b><i class="material-icons" aria-hidden="true">expand_more</i></summary><?php endif ?>
+ <fieldset class="addon-picker"><legend>บริการเสริม</legend>
+ <?php foreach ($offeredAddons as $addonType): $addonLabel=\App\Support\TourAddons::label($addonType); ?>
+ <label class="checkbox addon-option"><input type="checkbox" name="addons[]" value="<?= e($addonType) ?>" data-addon data-label="<?= e($addonLabel) ?>" <?= in_array($addonType,$oldAddons,true) ? 'checked' : '' ?>><span><?= e($addonLabel) ?><small data-addon-price>เลือกระดับบริการและจำนวนผู้เดินทางเพื่อดูราคา</small></span></label>
+ <?php endforeach ?>
+ <small>ราคาบริการเสริมเหมาทั้งกรุ๊ปตลอดทริป ขึ้นกับระดับบริการและจำนวนผู้เดินทาง ไม่รวมในส่วนลด</small></fieldset>
+ <?php if (!$adminBooking): ?></details><?php endif ?>
+ <?php endif ?>
+ <?php if (!$adminBooking): ?></div><?php endif ?>
+ <div class="booking-total" aria-live="polite"><div><span>ราคาทัวร์ต่อท่าน (ทั้งทริป)</span><strong id="price-person">—</strong></div><div><span>ค่าทัวร์ <span id="base-count"></span></span><b id="base-total">—</b></div><div><span>ค่าพักเดี่ยวเพิ่ม <span id="supplement-count"></span></span><b id="supplement-total">—</b></div><div class="booking-discount-row" id="discount-row" hidden><span>ส่วนลด <span id="discount-label"></span></span><b id="discount-total">—</b></div><?php foreach ($offeredAddons as $addonType): ?><div class="booking-addon-row" data-addon-row="<?= e($addonType) ?>" hidden><span><?= e(\App\Support\TourAddons::label($addonType)) ?> <span data-addon-count></span></span><b data-addon-total>—</b></div><?php endforeach ?><div class="grand-total"><span>ยอดรวมทั้งหมด</span><strong id="price-total">—</strong></div><small><?= $isPrivate ? 'กรุ๊ปส่วนตัว · ทีมงานตรวจสอบรถ โรงแรม และบริการก่อนยืนยัน' : 'คำขอยังไม่กันที่นั่ง ตัดที่นั่งเมื่อทีมงานยืนยันแล้ว' ?></small></div>
  <?php if (!$adminBooking): ?><button type="button" class="btn full" id="booking-next" disabled>ถัดไป</button></div>
  <div class="booking-contact" id="booking-contact" tabindex="-1" hidden<?= !empty($old['customer_name']) ? ' data-open' : '' ?>>
  <?php load_view('partials/trip_summary',['isPrivate'=>$isPrivate]); ?>

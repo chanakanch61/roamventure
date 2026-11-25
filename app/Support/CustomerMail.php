@@ -113,6 +113,7 @@ class CustomerMail
             'rooms' => booking_rooms_label($b),
             'tour_total' => (float) $b['price_per_person'] * (int) $b['traveler_count'],
             'single_rooms' => $single,
+            'addons' => isset($b['id']) ? app(\App\Repositories\BillingRepository::class)->addons($b['id']) : [],
             'line_id' => $lineId,
             'line_url' => $lineId ? tour_line_url($lineId, 'ติดตามคำขอ '.$b['reference'].' โปรแกรม '.$b['tour_title']) : '',
             'phone' => trim((string) ($settings['phone'] ?? '')),

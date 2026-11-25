@@ -64,6 +64,12 @@ class BillingRepository
         return DB::table('booking_charges')->where('booking_id', $id)->orderBy('id')->get()->all();
     }
 
+    /** Extras the customer chose when booking. Already inside bookings.total_price (as addons_total). */
+    public function addons($id)
+    {
+        return DB::table('booking_addons')->where('booking_id', $id)->orderBy('id')->get()->all();
+    }
+
     /** What the booking's bill comes to in cents: the tour price plus the merged charges. */
     public function bill_total($b)
     {

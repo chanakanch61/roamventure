@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Support\DepartureDiscount;
 use App\Support\PrivatePackage;
 use App\Support\ResolvesServices;
+use App\Support\TourAddons;
 use App\Support\VehicleOptions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -813,6 +814,13 @@ class TripRepository
 
             return 'ที่นั่งว่างหรือข้อมูลรอบมีการเปลี่ยนแปลง กรุณาเลือกใหม่';
         }
+        // Repriced from the locked period's rate row; only private packages have one.
+        $addons = TourAddons::select($rate['package_rate'] ?? null, $plan['addons'] ?? null, $addonError);
+        if ($addonError) {
+            DB::rollBack();
+
+            return $addonError;
+        }
         $chosen = array_keys(array_filter($rooms));
         $now = date('Y-m-d H:i:s');
         $ref = code_prefix($this->settings()).'-'.date('ymd').'-'.strtoupper(bin2hex(random_bytes(4)));
@@ -827,9 +835,13 @@ class TripRepository
         }
         $data['single_supplement'] = $rooms['single'] > 0 ? $rate['single_supplement'] : 0;
         $data['supplement_total'] = round($data['single_supplement'] * $rooms['single'], 2);
-        $data['total_price'] = round($data['total_price'] + $data['supplement_total'], 2);
+        $data['addons_total'] = TourAddons::total($addons);
+        $data['total_price'] = round($data['total_price'] + $data['supplement_total'] + $data['addons_total'], 2);
         $data = array_replace($data, $fields);
         $data['id'] = $this->billing->soft(fn () => DB::table('bookings')->insertGetId($data));
+        foreach ($addons as $line) {
+            $this->billing->soft(fn () => DB::table('booking_addons')->insert($line + ['booking_id' => $data['id'], 'created_at' => $now]));
+        }
         if (! $this->billing->trans_ok) {
             DB::rollBack();
 

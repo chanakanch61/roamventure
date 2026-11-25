@@ -261,3 +261,5 @@ html:has(.trip-detail){scroll-padding-top:0}
 .trip-detail .private-rate-table td:last-child,.trip-detail .private-rate-table thead th:last-child{text-align:right;white-space:nowrap}
 .trip-detail .private-rate-table .rate-level-row th{text-align:left;font-weight:700}
 .trip-detail .private-rate-table .rate-level-row small{display:block;font-weight:400;margin-top:4px}
+#booking .booking-total.has-breakdown>.booking-addon-row:not([hidden]){display:flex}
+#booking .addon-option small{display:block;font-size:10px;line-height:1.35;color:var(--panel-muted)}

@@ -25,6 +25,7 @@ class DiscordNotify
                 $this->field('วันเดินทาง', thai_date($b['start_date'])),
                 $this->field('ผู้เดินทาง', (int) $b['traveler_count'].' คน'),
                 $this->field('ยอดรวม', '฿'.money($b['total_price'])),
+                $this->field('บริการเสริม', (float) ($b['addons_total'] ?? 0) > 0 ? implode(', ', array_column(app(\App\Repositories\BillingRepository::class)->addons($b['id']), 'label')).' · ฿'.money($b['addons_total']) : ''),
                 $this->field('ผู้ติดต่อ', $b['customer_name']),
                 $this->field('โทร', $b['phone']),
                 $this->field('LINE', $b['line_id'] ?? ''),

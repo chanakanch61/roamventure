@@ -19,6 +19,9 @@
 
 <?php if (! empty($b['ticket_help'])): ?>ตั๋วเครื่องบิน: ให้ทีมงานช่วยจอง
 <?php endif ?>
+<?php foreach ($addons as $addon): ?>บริการเสริม: <?= $addon['label'] ?> · <?= addon_quantity_label($addon, $b['traveler_count']) ?> = ฿<?= money($addon['amount']) ?>
+
+<?php endforeach ?>
 ยอดรวมตามคำขอ: ฿<?= money($b['total_price']) ?> (ทีมงานจะยืนยันอีกครั้ง)
 
 คำขอนี้ยังไม่ใช่การยืนยันการจอง และยังไม่มีการเรียกเก็บเงิน

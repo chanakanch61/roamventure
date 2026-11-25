@@ -339,6 +339,10 @@ if (departures) {
 
  const format = n => '฿' + Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 });
  const cents = value => Math.round(Number(value) * 100);
+ // Extras of a private package (TourAddons): each rate row (level × group size) prices them for the whole
+ // group and trip, and a row without a price doesn't offer that extra. The server prices them again on submit.
+ const addonInputs = [...document.querySelectorAll('[data-addon]')];
+ const addonPrice = (input, rate) => Number(rate?.addons?.[input.value]) > 0 ? cents(rate.addons[input.value]) : 0;
  const roomLabels = { twin: 'พักคู่ · 2 เตียงเดี่ยว', double: 'พักคู่ · 1 เตียงใหญ่', triple: 'ห้องพัก 3 ท่าน', single: 'พักเดี่ยว · 1 ท่าน/ห้อง', none: 'ไม่มีที่พักในโปรแกรม' };
  const roomNames = { twin: 'ห้องคู่ 2 เตียงเดี่ยว', double: 'ห้องคู่ 1 เตียงใหญ่', triple: 'ห้องพัก 3 ท่าน', single: 'ห้องเดี่ยว' };
  // Keeps the panel heading and the mobile bar on the customer's own price; null restores the page's text.
@@ -400,7 +404,7 @@ if (departures) {
   copyTimer = setTimeout(() => setCopyState('idle'), 5000);
  });
  // One wording for the card, the clipboard and the prefilled LINE message.
- function tripSummaryLines(dep, count, validCount, validRoom, hasRooms, total) {
+ function tripSummaryLines(dep, count, validCount, validRoom, hasRooms, total, addonNames = []) {
   const { program, title, code, duration } = summary.dataset;
   const name = /\d\s*วัน/.test(title) ? title : title + ' ' + duration;
   const lines = ['สนใจ' + program + ' "' + name + '" (' + code + ')'];
@@ -408,6 +412,7 @@ if (departures) {
   if (validCount) lines.push('ผู้เดินทาง: ' + count + ' ท่าน');
   if (dep && privateDate) lines.push('ระดับบริการ: ' + privateLevel.value);
   if (dep && validRoom && hasRooms) lines.push('ห้องพัก: ' + rooms.filter(r => Number(r.input.value) > 0).map(r => roomNames[r.type] + ' × ' + r.input.value).join(', '));
+  if (dep && addonNames.length) lines.push('บริการเสริม: ' + addonNames.join(', '));
   if (dep && validCount && validRoom) lines.push('ยอดรวม: ' + total + ' (ทีมงานยืนยันอีกครั้ง)');
   if (document.querySelector('#ticket-help')?.checked) lines.push('ต้องการให้ทีมงานช่วยจองตั๋วเครื่องบิน');
   return lines;
@@ -428,6 +433,24 @@ if (departures) {
   const regular = dep ? regularPrice(dep) : preview ? Number(preview.regular ?? preview.price) : 0;
   const discounted = Boolean(dep && regular > Number(dep.price_per_person));
   const discountTotal = discounted && validCount ? (cents(regular) - cents(dep.price_per_person)) * count : 0;
+  let addonTotal = 0; const addonNames = [];
+  // Before a date is picked the cheapest matching rate stands in, like the per-person price above.
+  const addonRate = dep?.packageRate || (validCount ? preview : undefined);
+  addonInputs.forEach(input => {
+   const price = addonPrice(input, addonRate);
+   // Not offered at this level and group size: the box can't be sent, but stays ticked for when it is again.
+   input.disabled = Boolean(addonRate && !price);
+   const chosen = Boolean(dep && price && input.checked);
+   if (chosen) { addonTotal += price; addonNames.push(input.dataset.label); }
+   input.closest('label').querySelector('[data-addon-price]').textContent = !addonRate ? 'เลือกระดับบริการและจำนวนผู้เดินทางเพื่อดูราคา' : !price ? 'ไม่มีในระดับ ' + privateLevel.value + ' สำหรับ ' + count + ' ท่าน · สอบถามทีมงาน' : '+' + format(price / 100) + ' ตลอดทริป';
+   const row = document.querySelector('[data-addon-row="' + input.value + '"]');
+   if (!row) return;
+   row.hidden = !chosen;
+   row.querySelector('[data-addon-count]').textContent = chosen ? '(ตลอดทริป)' : '';
+   row.querySelector('[data-addon-total]').textContent = chosen ? format(price / 100) : '—';
+  });
+  const addonSummary = document.querySelector('#addon-summary');
+  if (addonSummary) addonSummary.textContent = addonNames.length ? addonNames.join(', ') : 'ไม่เลือก';
   showPrice(document.querySelector('#price-person'), dep ? format(dep.price_per_person) : preview ? 'เริ่มต้น ' + format(preview.price) : '—', dep ? regular : preview ? regular : 0, dep ? dep.price_per_person : preview?.price);
   document.querySelector('#base-count').textContent = validCount ? count + ' ท่าน' + (dep ? ' × ' + format(discounted ? regular : dep.price_per_person) : '') : '';
   document.querySelector('#base-total').textContent = dep && validCount ? format((baseTotal + discountTotal) / 100) : preview && validCount ? 'เริ่มต้น ' + format(cents(preview.price) * count / 100) : '—';
@@ -436,7 +459,7 @@ if (departures) {
   document.querySelector('#discount-total').textContent = discountTotal ? '−' + format(discountTotal / 100) : '—';
   document.querySelector('#supplement-count').textContent = validNumbers && singleCount ? singleCount + ' ห้อง' + (dep?.single_supplement != null ? ' × ' + format(dep.single_supplement) : '') : '';
   document.querySelector('#supplement-total').textContent = dep && validNumbers ? format(supplementTotal / 100) : '—';
-  document.querySelector('#price-total').textContent = dep && validCount && validRoom ? format((baseTotal + supplementTotal) / 100) : '—';
+  document.querySelector('#price-total').textContent = dep && validCount && validRoom ? format((baseTotal + supplementTotal + addonTotal) / 100) : '—';
   document.querySelector('.booking-total').classList.toggle('has-supplement', supplementTotal > 0);
   document.querySelector('.booking-total').classList.toggle('has-breakdown', Boolean(dep && validCount));
   document.querySelector('#group-capacity').textContent = dep ? dep.capacity + ' ท่าน' : '—';
@@ -476,7 +499,7 @@ if (departures) {
    bookingNext.disabled = !ready;
    if (privateDate) renderCalendar(calendar?.contains(document.activeElement) && document.activeElement.dataset.date ? '[data-date="'+document.activeElement.dataset.date+'"]' : '');
    const perPerson = dep ? dep.price_per_person : preview?.price;
-   const grandTotal = format((baseTotal + supplementTotal) / 100);
+   const grandTotal = format((baseTotal + supplementTotal + addonTotal) / 100);
    setLive('[data-live-label]', dep ? 'ราคาของคุณ' : 'ราคา');
    setLive('[data-live-price]', perPerson ? format(perPerson) : null);
    setWas('[data-live-was]', perPerson ? regular : undefined, perPerson);
@@ -492,7 +515,7 @@ if (departures) {
   }
   showFlights();
   if (summary) {
-   const lines = tripSummaryLines(dep, count, validCount, validRoom, hasRooms, format((baseTotal + supplementTotal) / 100));
+   const lines = tripSummaryLines(dep, count, validCount, validRoom, hasRooms, format((baseTotal + supplementTotal + addonTotal) / 100), addonNames);
    const text = lines.join('\n') + '\n' + location.href.split('#')[0];
    if (summaryText && text !== summaryText) setCopyState('idle');
    summaryText = text;
@@ -514,6 +537,7 @@ if (departures) {
   round.textContent = 'รอบเดินทาง ' + dateSelect.options[dateSelect.selectedIndex].text;
  }
  document.querySelector('#ticket-help')?.addEventListener('change', updatePrice);
+ addonInputs.forEach(input => input.addEventListener('change', updatePrice));
  dateSelect.addEventListener('change', () => {
   const dep = selected(), limit = Number(dep?.seats_available || 0);
   countInput.disabled = !dep || limit < 1; countInput.max = String(Math.max(1, limit));

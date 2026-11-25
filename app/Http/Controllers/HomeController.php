@@ -6,6 +6,7 @@ use App\Support\CustomerMail;
 use App\Support\DiscordNotify;
 use App\Support\PrivatePackage;
 use App\Support\Recaptcha;
+use App\Support\TourAddons;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -229,6 +230,11 @@ class HomeController extends Controller
         // validation_errors('',' ') closed each message with a space instead of </p>.
         $error = ! $rate ? 'รอบหรือราคานี้มีการเปลี่ยนแปลง กรุณาเลือกใหม่' : (! $valid ? strip_tags(str_replace('</p>', ' ', $validationErrors)) : '');
         $error = $this->trips->booking_plan_error($rate, $count, $rooms, $quote) ?: $error;
+        $addons = request()->post('addons');
+        if (! $error && $rate) {
+            TourAddons::select($rate['package_rate'] ?? null, $addons, $addonError);
+            $error = $addonError;
+        }
         if (request()->post('website')) {
             $error = 'ไม่สามารถส่งคำขอได้';
         }
@@ -241,14 +247,14 @@ class HomeController extends Controller
         }
         if ($error) {
             session()->flash('error', $error);
-            session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'ticket_help'])));
+            session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'ticket_help', 'addons'])));
             redirect_to(base_url().($slug ? 'tours/'.$slug.'#booking' : 'tours'));
         }
         $fields = ['request_token' => $token, 'ticket_help' => ! $rate['flight_included'] && request()->post('ticket_help') === '1' ? 1 : 0];
         foreach (['customer_name', 'phone', 'email', 'line_id', 'note'] as $key) {
             $fields[$key] = trim((string) request()->post($key));
         }
-        $data = $this->trips->create_booking($rate, ['traveler_count' => $count, 'rooms' => $rooms, 'quote' => $quote, 'travel_date' => $privateStart, 'package_level' => $privateLevel], $fields);
+        $data = $this->trips->create_booking($rate, ['traveler_count' => $count, 'rooms' => $rooms, 'quote' => $quote, 'travel_date' => $privateStart, 'package_level' => $privateLevel, 'addons' => $addons], $fields);
         if (is_string($data)) {
             session()->flash('error', $data);
             redirect_to(base_url().('tours/'.$slug.'#booking'));

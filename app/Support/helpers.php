@@ -493,6 +493,12 @@ function room_label($value)
 {
     return ['twin' => 'พักคู่ · 2 เตียงเดี่ยว', 'double' => 'พักคู่ · 1 เตียงใหญ่', 'triple' => 'ห้องพัก 3 ท่าน', 'single' => 'พักเดี่ยว · 1 ท่าน/ห้อง', 'none' => 'ไม่มีที่พักในโปรแกรม'][$value] ?? 'ไม่ได้ระบุ (คำขอเดิม)';
 }
+// How a booking_addons row was charged, e.g. "6 ท่าน × ฿3,500.00" or "(ตลอดทริป)".
+// A group price never names the head count, so it can't read as one guide per traveler.
+function addon_quantity_label($addon, $travelers)
+{
+    return $addon['pricing'] === 'person' ? (int) $addon['qty'].' ท่าน × ฿'.money($addon['price']) : '(ตลอดทริป)';
+}
 function booking_rooms_label($booking)
 {
     if (! isset($booking['twin_rooms'])) {

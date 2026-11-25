@@ -101,6 +101,12 @@ a{color:inherit}
             <td align="right" style="padding:4px 0;font-family:<?= $font ?>;font-size:14px;color:#1a1a1a">฿<?= money($b['supplement_total']) ?></td>
           </tr>
           <?php endif ?>
+          <?php foreach ($addons as $addon): ?>
+          <tr>
+            <td style="padding:4px 0;font-family:<?= $font ?>;font-size:13px;color:#6b6b6b"><?= e($addon['label']) ?> · <?= e(addon_quantity_label($addon, $b['traveler_count'])) ?></td>
+            <td align="right" style="padding:4px 0;font-family:<?= $font ?>;font-size:14px;color:#1a1a1a">฿<?= money($addon['amount']) ?></td>
+          </tr>
+          <?php endforeach ?>
           <tr><td colspan="2" style="padding:12px 0 0"><div style="border-top:1px dashed #cfcfcf;height:1px;line-height:1px;font-size:1px">&nbsp;</div></td></tr>
           <tr>
             <td style="padding:12px 0 0;font-family:<?= $font ?>;font-size:14px;font-weight:700;color:#1a1a1a">ยอดรวมตามคำขอ</td>

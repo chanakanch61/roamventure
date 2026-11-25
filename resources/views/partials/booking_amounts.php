@@ -4,6 +4,9 @@
  <div><span>ค่าทัวร์ <?= (int)$booking['traveler_count'] ?> × ฿<?= money($booking['price_per_person']) ?></span><b>฿<?= money($booking['price_per_person']*$booking['traveler_count']) ?></b></div>
  <?php $singleRooms=$booking['single_rooms'] ?? ($booking['room_type']==='single' ? $booking['traveler_count'] : 0); ?>
  <div><span>ค่าพักเดี่ยวเพิ่ม<?= $singleRooms>0 ? ' '.(int)$singleRooms.' ห้อง × ฿'.money($booking['single_supplement']) : '' ?></span><b>฿<?= money($booking['supplement_total']) ?></b></div>
+<?php foreach (app(\App\Repositories\BillingRepository::class)->addons($booking['id']) as $bookingAddon): ?>
+ <div><span><?= e($bookingAddon['label']) ?> <?= e(addon_quantity_label($bookingAddon, $booking['traveler_count'])) ?></span><b>฿<?= money($bookingAddon['amount']) ?></b></div>
+<?php endforeach ?>
 <?php $extraCharges = app(\App\Repositories\BillingRepository::class)->charges($booking['id']); ?>
 <?php if ($extraCharges): ?>
  <div><span>ยอดรวมค่าทัวร์</span><b>฿<?= money($booking['total_price']) ?></b></div>
