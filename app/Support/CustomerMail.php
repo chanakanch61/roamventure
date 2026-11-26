@@ -38,6 +38,38 @@ class CustomerMail
         });
     }
 
+    /**
+     * The one-time code that confirms a member sign-up. Sent while the visitor waits, unlike the booking
+     * emails, because without it they cannot finish: false tells them to try again.
+     */
+    public function signup_code(string $to, string $name, string $code, array $settings): bool
+    {
+        // Own mailbox (REGISTER_MAIL_* in .env): never falls back to the booking mailer.
+        $transport = (string) config('mail.mailers.register.transport');
+        $from = trim((string) config('mail.register_from.address'));
+        if ($transport === '' || ($transport === 'smtp' && ! config('mail.mailers.register.host')) || ! filter_var($from, FILTER_VALIDATE_EMAIL)) {
+            Log::warning('Sign-up code email skipped: REGISTER_MAIL_* is not configured');
+
+            return false;
+        }
+        $brand = ($settings['company_name'] ?? '') ?: 'RoamVenture';
+        try {
+            Mail::mailer('register')->send(['html' => 'emails/signup_code', 'text' => 'emails/signup_code_text'], ['name' => $name, 'code' => $code, 'brand' => $brand, 'minutes' => 10], function (Message $m) use ($to, $name, $code, $brand, $settings, $from) {
+                $m->from($from, (string) config('mail.register_from.name'))->to($to, $name)->subject('รหัสยืนยันอีเมล '.$code.' · '.$brand);
+                $reply = trim((string) ($settings['email'] ?? ''));
+                if ($reply !== '' && filter_var($reply, FILTER_VALIDATE_EMAIL)) {
+                    $m->replyTo($reply, $brand);
+                }
+            });
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('Sign-up code email failed: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     /** Confirms a charter-group request from /grouptour. Email is optional on that form, so this is skipped without one. */
     public function group_request_received(array $r, array $settings): void
     {

@@ -1,6 +1,7 @@
 <article class="tour-card">
  <a href="<?= (base_url() . ('tours/'.rawurlencode($item['code']))) ?>" class="card-image"><img src="<?= tour_image($item['cover']) ?>" alt="<?= e($item['title']) ?>" loading="lazy" width="680" height="500"><span class="card-badge"><?= e(program_channels()[tour_channel($item)]['badge']) ?></span><?php load_view('partials/card_discount_badge',['item'=>$item]); ?><span class="image-arrow"><i class="material-icons" aria-hidden="true">north_east</i></span></a>
  <div class="card-body">
+  <?php load_view('partials/member_actions',['item'=>$item,'actions_class'=>'on-card','actions_label'=>false]); ?>
   <div class="card-meta"><?php load_view('partials/card_destination',['item'=>$item]); ?><span><?= (int)$item['days'] ?> วัน <?= (int)$item['nights'] ?> คืน</span></div>
   <h3><a href="<?= (base_url() . ('tours/'.rawurlencode($item['code']))) ?>"><?= e($item['title']) ?></a></h3>
   <?php load_view('partials/card_route',['item'=>$item]); ?>

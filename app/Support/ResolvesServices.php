@@ -13,6 +13,7 @@ use App\Repositories\GroupQuoteRepository;
 use App\Repositories\GroupTourRepository;
 use App\Repositories\HomeDestinationRepository;
 use App\Repositories\HotelLibraryRepository;
+use App\Repositories\MemberRepository;
 use App\Repositories\PackageLevelRepository;
 use App\Repositories\PassportRepository;
 use App\Repositories\TourSearchRepository;
@@ -35,6 +36,7 @@ trait ResolvesServices
             'vehicle_templates' => VehicleTemplateRepository::class,
             'hotel_library' => HotelLibraryRepository::class,
             'access' => AdminAccessRepository::class,
+            'members' => MemberRepository::class,
             'home_places' => HomeDestinationRepository::class,
             'tour_search' => TourSearchRepository::class,
             'blog' => BlogRepository::class,

@@ -254,6 +254,8 @@ class HomeController extends Controller
         foreach (['customer_name', 'phone', 'email', 'line_id', 'note'] as $key) {
             $fields[$key] = trim((string) request()->post($key));
         }
+        // Signed-in members find this request under account/bookings; guests keep using the emailed link.
+        $fields['member_id'] = $this->members->current()['id'] ?? null;
         $data = $this->trips->create_booking($rate, ['traveler_count' => $count, 'rooms' => $rooms, 'quote' => $quote, 'travel_date' => $privateStart, 'package_level' => $privateLevel, 'addons' => $addons], $fields);
         if (is_string($data)) {
             session()->flash('error', $data);

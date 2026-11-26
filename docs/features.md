@@ -147,6 +147,18 @@ Existing administrators become Super Admin only on the first migration; new data
 - Permissions and account status are read on every protected request. Password resets invalidate existing sessions. After upgrading, administrators must sign in again.
 - Restricted accounts see a workspace containing their permitted modules instead of the booking dashboard. All protected controller actions enforce authorization, including direct controller URLs and passport downloads.
 
+## สมาชิกเว็บไซต์ (member / admin)
+
+บัญชีลูกค้าหน้าเว็บ เก็บในตาราง `members` แยกจากบัญชีเจ้าหน้าที่ (`admins`) บทบาท `admin` ของสมาชิกเข้าหลังบ้านไม่ได้
+
+- สมัครและเข้าสู่ระบบผ่าน modal ทุกหน้า (ปุ่ม "เข้าสู่ระบบ" ที่ header) การสมัครใช้ reCAPTCHA เดียวกับฟอร์มจอง (action `register`) และได้บทบาท `member` เสมอ ใส่รหัสผ่านผิด 8 ครั้งใน 15 นาทีจะถูกพักการเข้าสู่ระบบตาม IP
+- ยืนยันอีเมลด้วย OTP: กดสมัครแล้วระบบเก็บข้อมูลไว้ใน `member_signups` และส่งรหัส 6 หลักไปที่อีเมล จากกล่อง `noreply.register@roamventure.co` ที่ตั้งใน `REGISTER_MAIL_*` ของ `.env` (mailer `register` ใน `config/mail.php`) แยกจาก `MAIL_*` ของอีเมลการจอง และไม่ใช้กล่องของ booking แทนเมื่อยังไม่ตั้งค่า ถ้ายังไม่ตั้ง การสมัครจะแจ้งว่าส่งอีเมลไม่สำเร็จ และบันทึก "REGISTER_MAIL_* is not configured" ใน log หลังแก้ `.env` บน production ต้องรัน `config:cache` บัญชีใน `members` จะถูกสร้างเมื่อกรอกรหัสถูกเท่านั้น (`email_verified_at`) รหัสใช้ได้ 10 นาที กรอกผิดได้ 5 ครั้งต่อรหัส ขอรหัสใหม่ได้ทุก 60 วินาที ไม่เกิน 5 ครั้งต่ออีเมลต่อชั่วโมง และเริ่มสมัครได้ไม่เกิน 10 ครั้งต่อชั่วโมงต่อ IP ถ้าส่งอีเมลไม่ออก ผู้สมัครจะเห็นข้อความให้ลองใหม่ และดูสาเหตุได้ใน `storage/logs/laravel.log` ("Sign-up code email failed")
+- การจองที่ส่งขณะเข้าสู่ระบบจะบันทึก `bookings.member_id` และแสดงใน `/account/bookings` พร้อมสถานะล่าสุดที่ทีมงานอัปเดตใน `/admin/bookings` ปุ่มดูรายละเอียดลิงก์ไปหน้า `booking/detail/{token}` เดิม ฟอร์มจองจะเติมชื่อ เบอร์ อีเมล และ LINE ID ของสมาชิกให้อัตโนมัติ
+- การจองเก่าที่จองแบบไม่ล็อกอิน เพิ่มเข้าบัญชีได้เมื่อกรอกเลขอ้างอิงและเบอร์โทรที่ตรงกับตอนจอง ระบบไม่ผูกจากอีเมลอัตโนมัติ เพราะการสมัครไม่ได้ยืนยันอีเมล
+- รายการโปรด: ปุ่มหัวใจบนการ์ดโปรแกรมและหน้ารายละเอียด ดูได้ที่ `/account/favorites` ถ้ายังไม่ล็อกอินจะเปิด modal และบันทึกโปรแกรมนั้นให้หลังเข้าสู่ระบบ
+- บทบาท `admin` ใช้งานได้เหมือนสมาชิกทุกอย่าง และมีช่อง "เลือกคัดลอก" บนการ์ด/หน้าโปรแกรม เลือกได้ข้ามหลายหน้า (จำไว้ในเบราว์เซอร์) แล้วกด "คัดลอก" ที่แถบด้านล่างเพื่อได้ข้อความของทุกโปรแกรมที่เลือก (สูงสุด 50) ไว้วางในแชต โปรแกรมละ 4 บรรทัด: `รหัส {tour_code} {ชื่อโปรแกรม}` (จำนวนวัน/คืนอยู่ในชื่อโปรแกรมอยู่แล้ว), ราคาเริ่มต้น, รอบ/ช่วงเดินทาง และลิงก์ คั่นแต่ละโปรแกรมด้วยเส้นขีด 30 ตัว (`MemberRepository::COPY_DIVIDER`) ซึ่งไม่ขึ้นบรรทัดใหม่ในแชตบนจอมือถือกว้าง 360px
+- `/admin/members` (สิทธิ์ `members.manage`): ค้นหาสมาชิก เปลี่ยนบทบาท member ↔ admin ระงับบัญชี และดูการจองของสมาชิกแต่ละคน บัญชีที่ระงับจะออกจากระบบในการเปิดหน้าครั้งถัดไป เปลี่ยนรหัสผ่านที่ `/account/profile` แล้วเซสชันในอุปกรณ์อื่นจะหลุด
+
 ## Tracking: GTM, Meta Pixel and LINE Ads Tag
 
 Configure `/admin/settings` under **Tracking — GTM / Facebook / LINE**. The default is off. Enter IDs only; executable snippets are not accepted. LINE Ads Tag ID is a UUID from LINE Ads, separate from the LINE Official ID used for chat links.

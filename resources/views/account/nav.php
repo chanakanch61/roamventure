@@ -1,0 +1,3 @@
+<?php $navAccount=app(\App\Repositories\MemberRepository::class)->current(); ?>
+<div class="section-head account-head"><div><span class="eyebrow">MY ACCOUNT<?= $navAccount['role']==='admin' ? ' · ADMIN' : '' ?></span><h1><?= e($title) ?></h1><p>สวัสดี <?= e($navAccount['name']) ?></p></div></div>
+<nav class="account-tabs" aria-label="เมนูบัญชี"><?php foreach (['bookings'=>['confirmation_number','การจองของฉัน'],'favorites'=>['favorite','รายการโปรด'],'profile'=>['manage_accounts','ข้อมูลบัญชี']] as $tabKey=>[$tabIcon,$tabLabel]): ?><a href="<?= base_url().'account/'.$tabKey ?>"<?= $account_tab===$tabKey ? ' class="active" aria-current="page"' : '' ?>><i class="material-icons" aria-hidden="true"><?= $tabIcon ?></i><?= $tabLabel ?></a><?php endforeach ?></nav>

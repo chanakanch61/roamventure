@@ -2,7 +2,7 @@
 $adminMenu = app(\App\Repositories\AdminAccessRepository::class)->menu();
 $adminGroups = [
  ['ภาพรวม', ['admin']],
- ['ทัวร์และการจอง', ['admin/bookings', 'admin/group-requests', 'admin/group-quotes', 'admin/group-invoices', 'admin/tours', 'admin/destinations', 'admin/package-levels', 'admin/airlines', 'admin/vehicle-templates', 'admin/hotel-library']],
+ ['ทัวร์และการจอง', ['admin/bookings', 'admin/members', 'admin/group-requests', 'admin/group-quotes', 'admin/group-invoices', 'admin/tours', 'admin/destinations', 'admin/package-levels', 'admin/airlines', 'admin/vehicle-templates', 'admin/hotel-library']],
  ['เนื้อหาเว็บไซต์', ['admin/home-destinations', 'admin/banners', 'admin/seo', 'admin/group-trips', 'admin/gallery', 'admin/blog']],
  ['ตั้งค่าและสิทธิ์', ['admin/settings', 'admin/site-access', 'admin/payment-settings', 'admin/admins', 'admin/roles']],
 ];
@@ -13,6 +13,7 @@ $adminIcons['admin/group-requests']='groups';
 $adminIcons['admin/group-trips']='workspace_premium';
 $adminIcons['admin/group-quotes']='request_quote';
 $adminIcons['admin/group-invoices']='receipt_long';
+$adminIcons['admin/members']='group';
 $adminPath = trim(uri_string(), '/');
 $adminActive = null;
 foreach ($adminMenu as $url=>$item) {

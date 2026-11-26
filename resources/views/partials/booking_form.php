@@ -5,6 +5,9 @@ $recaptchaKey=$adminBooking ? '' : app(\App\Support\Recaptcha::class)->site_key(
 // script reads from departure-data; the server prices them again on submit.
 $offeredAddons=$isPrivate ? \App\Support\TourAddons::offered_types($available) : [];
 $oldAddons=is_array($old['addons'] ?? null) ? $old['addons'] : [];
+// A signed-in member's details fill the contact fields until they post something else.
+$bookingMember=$adminBooking ? null : app(\App\Repositories\MemberRepository::class)->current();
+$contact=($old ?? [])+($bookingMember ? ['customer_name'=>$bookingMember['name'],'phone'=>$bookingMember['phone'],'email'=>$bookingMember['email'],'line_id'=>$bookingMember['line_id']] : []);
 if ($isPrivate) {
  $bookingToday=date('Y-m-d'); $firstStarts=[]; $lastStarts=[];
  foreach ($available as $period) {
@@ -56,9 +59,9 @@ if ($isPrivate) {
  <div class="booking-contact" id="booking-contact" tabindex="-1" hidden<?= !empty($old['customer_name']) ? ' data-open' : '' ?>>
  <?php load_view('partials/trip_summary',['isPrivate'=>$isPrivate]); ?>
  <div class="booking-contact-fields"><?php endif ?>
- <?php if (!$adminBooking): ?><div class="form-grid"><?php endif ?><label><span>ชื่อผู้ติดต่อ *</span><input<?= $adminBooking ? '' : ' placeholder="ชื่อผู้ติดต่อ *"' ?> name="customer_name" required maxlength="120" autocomplete="name" value="<?= e($old['customer_name'] ?? '') ?>"></label>
- <label><span>เบอร์โทรศัพท์ *</span><input<?= $adminBooking ? '' : ' placeholder="เบอร์โทรศัพท์ *"' ?> type="tel" name="phone" required maxlength="25" pattern="[0-9+() \-]{8,25}" autocomplete="tel" value="<?= e($old['phone'] ?? '') ?>"></label><?php if (!$adminBooking): ?></div><?php endif ?>
- <div class="form-grid"><label><span>LINE ID</span><input<?= $adminBooking ? '' : ' placeholder="LINE ID"' ?> name="line_id" maxlength="100" value="<?= e($old['line_id'] ?? '') ?>"></label><label><span>อีเมล</span><input<?= $adminBooking ? '' : ' placeholder="อีเมล"' ?> type="email" name="email" maxlength="190" autocomplete="email" value="<?= e($old['email'] ?? '') ?>"></label></div>
+ <?php if (!$adminBooking): ?><div class="form-grid"><?php endif ?><label><span>ชื่อผู้ติดต่อ *</span><input<?= $adminBooking ? '' : ' placeholder="ชื่อผู้ติดต่อ *"' ?> name="customer_name" required maxlength="120" autocomplete="name" value="<?= e($contact['customer_name'] ?? '') ?>"></label>
+ <label><span>เบอร์โทรศัพท์ *</span><input<?= $adminBooking ? '' : ' placeholder="เบอร์โทรศัพท์ *"' ?> type="tel" name="phone" required maxlength="25" pattern="[0-9+() \-]{8,25}" autocomplete="tel" value="<?= e($contact['phone'] ?? '') ?>"></label><?php if (!$adminBooking): ?></div><?php endif ?>
+ <div class="form-grid"><label><span>LINE ID</span><input<?= $adminBooking ? '' : ' placeholder="LINE ID"' ?> name="line_id" maxlength="100" value="<?= e($contact['line_id'] ?? '') ?>"></label><label><span>อีเมล</span><input<?= $adminBooking ? '' : ' placeholder="อีเมล"' ?> type="email" name="email" maxlength="190" autocomplete="email" value="<?= e($contact['email'] ?? '') ?>"></label></div>
  <?php $ticketTour=$tour ?? ($selected_tour ?? []); if (empty($ticketTour['flight_included'])): ?><label class="checkbox ticket-help-option"><input type="checkbox" name="ticket_help" id="ticket-help" value="1" <?= !empty($old['ticket_help']) ? 'checked' : '' ?>><span>ให้ทีมงานช่วยจองตั๋วเครื่องบิน<small>ไม่รวมในยอดคำขอจอง ทีมงานแจ้งราคาตั๋วจริงให้ยืนยันก่อนซื้อ</small></span></label><?php endif ?>
  <label><span><?= $adminBooking ? 'ข้อมูลเพิ่มเติม' : 'หมายเหตุเพิ่มเติม' ?></span><textarea name="note" rows="<?= $adminBooking ? 3 : 2 ?>" maxlength="2000" placeholder="<?= $adminBooking ? '' : 'หมายเหตุเพิ่มเติม ' ?>เช่น มีเด็กหรือผู้สูงอายุร่วมเดินทาง"><?= e($old['note'] ?? '') ?></textarea></label>
  <?php if ($adminBooking): ?>

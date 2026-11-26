@@ -7,5 +7,6 @@
 <?php endif ?>
 <?php endif ?>
 <?php if (isset($tour_search_catalog)): ?><script type="application/json" id="tour-search-catalog"><?= json_encode($tour_search_catalog,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE) ?></script><?php endif ?>
+<?php if (!$admin_layout) load_view('partials/member_modal'); ?>
 <?php load_view('layout/tracking_consent'); ?>
 </body></html>

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccessAdminController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\MembersAdminController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AirlinesAdminController;
 use App\Http\Controllers\VehicleTemplatesAdminController;
@@ -35,6 +37,20 @@ $page('/', [HomeController::class, 'index']);
 $page('site-login', [SiteAccessController::class, 'login']);
 $page('site-logout', [SiteAccessController::class, 'logout']);
 
+// Member accounts
+$page('account', [AccountController::class, 'index']);
+$page('account/register', [AccountController::class, 'register']);
+$page('account/register/verify', [AccountController::class, 'register_verify']);
+$page('account/register/resend', [AccountController::class, 'register_resend']);
+$page('account/register/cancel', [AccountController::class, 'register_cancel']);
+$page('account/login', [AccountController::class, 'login']);
+$page('account/logout', [AccountController::class, 'logout']);
+$page('account/bookings', [AccountController::class, 'bookings']);
+$page('account/favorites', [AccountController::class, 'favorites']);
+$page('account/favorites/{tourId}', [AccountController::class, 'favorite'])->whereNumber('tourId');
+$page('account/profile', [AccountController::class, 'profile']);
+$page('account/copy-programs', [AccountController::class, 'copy_programs']);
+
 // Administration
 $page('admin', [AdminController::class, 'index']);
 $page('admin/login', [AdminController::class, 'login']);
@@ -51,7 +67,10 @@ $page('admin/roles/new', [AccessAdminController::class, 'role']);
 $page('admin/roles/{id}/delete', [AccessAdminController::class, 'delete_role'])->whereNumber('id');
 $page('admin/roles/{id}', [AccessAdminController::class, 'role'])->whereNumber('id');
 
-$page('admin/home-destinations', [HomeDestinationsAdminController::class, 'index']);
+$page('admin/members', [MembersAdminController::class, 'index']);
+$page('admin/members/{id}', [MembersAdminController::class, 'edit'])->whereNumber('id');
+
+$page('admin/home-destinations',[HomeDestinationsAdminController::class, 'index']);
 $page('admin/banners', [BannersAdminController::class, 'index']);
 $page('admin/seo', [SeoAdminController::class, 'index']);
 $page('admin/seo/{key}', [SeoAdminController::class, 'edit']);

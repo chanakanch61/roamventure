@@ -1,0 +1,158 @@
+/* Member accounts: header area, sign-in dialog, favorite/copy controls, account pages. Colors come from the
+   theme variables (travel-experience.css), so the same rules serve every public page. */
+
+/* Header */
+.member-nav{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.member-nav-login{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 16px;border:1px solid #ffffff40;border-radius:100px;background:transparent;color:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.member-nav-login:hover{background:#ffffff14;border-color:#ffffff80}
+.member-nav-login .material-icons{font-size:19px}
+.member-nav-favorites{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:inherit}
+.member-nav-favorites:hover{background:#ffffff14}
+.member-nav-favorites .material-icons{font-size:21px}
+.member-nav-favorites span{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f5f5f3;color:#111;font-size:10px;font-weight:800;line-height:17px;text-align:center}
+.member-nav-favorites span[hidden]{display:none}
+.member-menu{position:relative}
+.member-menu summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;min-height:40px;padding:3px 8px 3px 3px;border:1px solid #ffffff30;border-radius:100px;font-size:13px;font-weight:600}
+.member-menu summary::-webkit-details-marker{display:none}
+.member-menu summary:hover,.member-menu[open] summary{border-color:#ffffff80}
+.member-menu summary .material-icons{font-size:18px;transition:transform .2s}
+.member-menu[open] summary .material-icons{transform:rotate(180deg)}
+.member-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f5f5f3;color:#111;font-weight:800;font-size:13px}
+.member-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member-menu-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:250px;padding:8px;border:1px solid #ffffff25;border-radius:16px;background:#1a1a1af7;backdrop-filter:blur(18px);box-shadow:0 20px 50px #0007;color:#f5f5f3}
+.member-menu-panel p{display:flex;flex-direction:column;padding:10px 12px 12px;margin-bottom:6px;border-bottom:1px solid #ffffff1a;color:#f5f5f3}
+.member-menu-panel p small{color:#aaa;font-size:12px;overflow-wrap:anywhere}
+.member-role{align-self:flex-start;margin-top:6px;padding:2px 9px;border-radius:100px;background:#f5f5f3;color:#111;font-size:10px;font-weight:800;letter-spacing:.5px}
+.member-menu-panel a,.member-menu-panel button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:#e4e4e4;font-size:13px;text-align:left}
+.member-menu-panel a:hover,.member-menu-panel button:hover{background:#ffffff12;color:#fff}
+.member-menu-panel .material-icons{font-size:19px;color:#aaa}
+.member-menu-panel form{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff1a}
+@media(max-width:1000px){
+ .travel-experience .member-nav{order:2;margin-left:auto}
+ .travel-experience .nav-wrap:has(.member-nav) .menu-toggle{margin-left:0}
+ .member-name{display:none}
+}
+@media(max-width:480px){.member-nav-login span{display:none}.member-nav-login{width:40px;padding:0;justify-content:center}}
+
+/* Dialog */
+.member-dialog{width:min(520px,94vw);max-height:94dvh;padding:26px;border:1px solid #ffffff25;border-radius:20px;background:#161616;color:#f5f5f3;overflow:auto}
+.member-dialog::backdrop{background:#0b0b0bd9;backdrop-filter:blur(8px)}
+html:has(.member-dialog[open]){overflow:hidden}
+.member-dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.member-dialog-top h2{font-size:20px;letter-spacing:-.3px;font-weight:600}
+.member-dialog-close{display:grid;place-items:center;width:40px;height:40px;border:1px solid #ffffff30;border-radius:50%;background:none;color:#fff}
+.member-dialog-close:hover{background:#ffffff14}
+.member-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:18px;border-radius:100px;background:#ffffff0d}
+.member-tabs button{padding:10px;border:0;border-radius:100px;background:none;color:#aaa;font-weight:600}
+.member-tabs button[aria-selected="true"]{background:#f5f5f3;color:#111}
+.member-dialog-intro{margin-bottom:16px;padding:12px 14px;border-radius:12px;background:#ffffff0d;color:#ddd;font-size:13px}
+.member-form{display:grid;gap:14px}
+.member-form[hidden]{display:none}
+.member-form label,.account-profile label,.account-claim-form label{display:grid;gap:6px;font-size:13px;color:#ddd}
+.member-form input:not([type="checkbox"]),.account-profile input,.account-claim-form input{width:100%;min-height:46px;padding:10px 14px;border:1px solid #ffffff30;border-radius:12px;background:#0e0e0e;color:#f5f5f3}
+.member-form input:focus,.account-profile input:focus,.account-claim-form input:focus{border-color:#f5f5f3;outline:0}
+.member-form input[aria-invalid="true"]{border-color:#ff8a80}
+.member-form small{color:#8f8f8f;font-size:11.5px}
+.member-form small:empty{display:none}
+.member-form small.is-error,.account-field-error{color:#ff8a80;font-size:12px}
+.member-form-grid{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:14px}
+.member-consent{display:flex!important;grid-template-columns:none;align-items:flex-start;gap:10px!important;color:#bbb!important}
+.member-consent input{width:18px;height:18px;margin-top:3px;accent-color:#f5f5f3}
+.member-consent a{text-decoration:underline}
+.member-form-error{padding:11px 14px;border-radius:12px;background:#ff8a8018;border:1px solid #ff8a8050;color:#ffc4bd;font-size:13px}
+.member-form-error[hidden]{display:none}
+.member-submit{width:100%;justify-content:center;margin-top:4px;border-radius:100px!important}
+.member-switch{text-align:center;font-size:13px;color:#999}
+.member-switch button{border:0;background:none;color:#f5f5f3;font-weight:700;text-decoration:underline;padding:4px}
+.member-verify{text-align:center}
+.member-verify label{text-align:left}
+.member-verify-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto;border-radius:50%;background:#ffffff12}
+.member-verify-icon .material-icons{font-size:28px}
+.member-verify h3{font-size:19px;font-weight:600}
+.member-verify-to{font-size:13px;line-height:1.8;color:#aaa}
+.member-verify-to b{color:#f5f5f3;overflow-wrap:anywhere}
+.member-form .member-code{text-align:center;font-size:26px;font-weight:700;letter-spacing:12px;padding-left:24px!important}
+.member-switch button:disabled{opacity:.45;cursor:default;text-decoration:none}
+.member-verify-status{font-size:12.5px;color:#bbb}
+.member-verify-status:empty{display:none}
+.member-hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.member-dialog .recaptcha-note{font-size:11px;color:#777;text-align:center}
+.member-dialog .recaptcha-note a{text-decoration:underline}
+@media(max-width:560px){.member-dialog{padding:20px}.member-form-grid{grid-template-columns:1fr}}
+
+/* Heart and copy tick on cards and the detail page */
+.member-actions{display:flex;align-items:center;gap:8px}
+/* Card bodies are blocks in some layouts and flex columns in others: a zero-height, right-aligned row that
+   overlaps the meta line works in both. The empty part of the row lets clicks through. */
+.member-actions.on-card{justify-content:flex-end;position:relative;z-index:1;margin:-9px -6px -29px 0;pointer-events:none}
+.member-actions.on-card>*{pointer-events:auto}
+.member-actions.on-card+.card-meta{padding-right:48px;min-height:20px}
+.member-actions.on-card:has(.copy-select)+.card-meta{padding-right:94px}
+.member-actions.on-detail{margin:18px 0 6px;flex-wrap:wrap}
+.favorite-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:38px;height:38px;padding:0 9px;border:1px solid var(--line,#333);border-radius:100px;background:transparent;color:var(--ink,#f5f5f3);transition:background .2s,border-color .2s,transform .15s}
+.favorite-toggle:hover{border-color:#ffffff80}
+.favorite-toggle:active{transform:scale(.92)}
+.favorite-toggle .material-icons{font-size:20px}
+.favorite-toggle.is-active{border-color:#ff6b81;color:#ff6b81}
+.favorite-toggle span{font-size:13px;font-weight:600;padding-right:4px}
+.on-detail .favorite-toggle{padding:0 16px}
+.copy-select{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px dashed #ffffff50;border-radius:100px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.copy-select input{width:16px;height:16px;accent-color:#f5f5f3;margin:0}
+.copy-select:has(input:checked){border-style:solid;border-color:#f5f5f3;background:#f5f5f3;color:#111}
+.copy-select:has(input:checked) input{accent-color:#111}
+.on-card .copy-select span{display:none}
+.on-card .copy-select{width:38px;padding:0;justify-content:center}
+
+/* Admin copy bar */
+.copy-bar{position:fixed;left:50%;bottom:20px;z-index:60;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px 14px;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 10px 20px;border:1px solid #ffffff30;border-radius:100px;background:#1a1a1af7;backdrop-filter:blur(18px);box-shadow:0 18px 50px #000a;color:#f5f5f3;font-size:13px}
+.copy-bar[hidden]{display:none}
+.copy-bar>span:first-child{display:inline-flex;align-items:center;gap:8px}
+.copy-bar .btn{padding:10px 18px;gap:8px;border-radius:100px}
+.copy-bar .btn .material-icons{font-size:18px}
+.copy-bar-clear{border:0;background:none;color:#aaa;text-decoration:underline;padding:6px}
+.copy-bar-status{flex-basis:100%;text-align:center;color:#bbb;font-size:12px}
+.copy-bar-status:empty{display:none}
+body.has-copy-bar .rv-chat{bottom:96px}
+@media(max-width:560px){.copy-bar{border-radius:18px;bottom:12px}}
+
+/* Account pages */
+.account-head{margin-bottom:22px}
+.account-tabs{display:flex;gap:6px;margin-bottom:28px;padding-bottom:2px;overflow-x:auto;border-bottom:1px solid var(--line,#333)}
+.account-tabs a{display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:2px solid transparent;color:var(--muted,#aaa);font-weight:600;white-space:nowrap}
+.account-tabs a .material-icons{font-size:19px}
+.account-tabs a.active{border-color:var(--ink,#f5f5f3);color:var(--ink,#f5f5f3)}
+.account-bookings{display:grid;gap:16px}
+.account-booking{display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:22px;padding:18px!important}
+.account-booking img{width:150px;height:112px;border-radius:12px}
+.account-booking h2{font-size:19px!important;margin:2px 0 4px}
+.account-booking-ref{font-size:12px}
+.account-booking-status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.account-booking-status .pill{font-size:11.5px;padding:5px 11px;border-radius:100px}
+.account-booking .pill.confirmed{background:#e3f6e8;color:#17663a}
+.account-booking .pill.new{background:#fff4d6;color:#7a5600}
+.account-booking .pill.contacted{background:#e1efff;color:#1d4f91}
+.account-booking .pill.cancelled{background:#f1f1f1;color:#666}
+.account-booking .pill.account-pay{background:transparent;border:1px solid var(--line,#444);color:var(--ink,#eee)}
+.account-booking-hint{margin-top:6px;font-size:12.5px}
+.account-empty{display:grid;justify-items:center;gap:10px;padding:48px 24px!important;text-align:center}
+.account-empty>.material-icons{font-size:42px;color:var(--muted,#aaa)}
+.account-claim{margin-top:28px}
+.account-claim summary{cursor:pointer;font-weight:600}
+.account-claim-form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:14px;margin:18px 0 10px}
+.account-claim>p{font-size:12.5px}
+.account-favorites{margin-bottom:28px}
+.account-closed h2{margin-bottom:10px}
+.account-closed ul{list-style:none;padding:0;margin:0}
+.account-closed li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line,#333)}
+.account-closed li small{display:block;color:var(--muted,#aaa)}
+.account-admin-tip{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:22px;padding:12px 16px;border:1px dashed var(--line,#444);border-radius:14px;font-size:13px}
+.account-admin-tip button{border:0;background:none;padding:0;font-weight:700;text-decoration:underline;color:var(--ink,#eee)}
+.account-profile{display:grid;gap:16px;max-width:720px}
+.account-profile h2{font-size:20px!important;margin-top:8px}
+.account-profile .btn{justify-self:start}
+@media(max-width:760px){
+ .account-booking{grid-template-columns:1fr;gap:14px}
+ .account-booking img{width:100%;height:160px}
+ .account-booking .outline-link{justify-self:start}
+ .account-claim-form{grid-template-columns:1fr}
+}

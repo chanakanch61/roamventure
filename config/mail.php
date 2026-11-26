@@ -84,6 +84,20 @@ return [
             'channel' => env('MAIL_LOG_CHANNEL'),
         ],
 
+        // Member sign-up codes come from their own mailbox too, never the booking one.
+        // REGISTER_MAIL_MAILER empty = no code can be sent, so sign-up reports the failure.
+        'register' => [
+            'transport' => env('REGISTER_MAIL_MAILER'),
+            'scheme' => env('REGISTER_MAIL_SCHEME'),
+            'host' => env('REGISTER_MAIL_HOST'),
+            'port' => env('REGISTER_MAIL_PORT', 587),
+            'username' => env('REGISTER_MAIL_USERNAME'),
+            'password' => env('REGISTER_MAIL_PASSWORD'),
+            'timeout' => 15,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+            'channel' => env('MAIL_LOG_CHANNEL'),
+        ],
+
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
@@ -133,6 +147,12 @@ return [
     'grouptour_from' => [
         'address' => env('GROUPTOUR_MAIL_FROM_ADDRESS'),
         'name' => env('GROUPTOUR_MAIL_FROM_NAME', 'RoamVenture Group Tour'),
+    ],
+
+    // Sender of the member sign-up codes (see the "register" mailer above).
+    'register_from' => [
+        'address' => env('REGISTER_MAIL_FROM_ADDRESS'),
+        'name' => env('REGISTER_MAIL_FROM_NAME', 'RoamVenture'),
     ],
 
 ];
