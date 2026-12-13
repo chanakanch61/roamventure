@@ -66,6 +66,7 @@ if ($isPrivate) {
  <label><span><?= $adminBooking ? 'ข้อมูลเพิ่มเติม' : 'หมายเหตุเพิ่มเติม' ?></span><textarea name="note" rows="<?= $adminBooking ? 3 : 2 ?>" maxlength="2000" placeholder="<?= $adminBooking ? '' : 'หมายเหตุเพิ่มเติม ' ?>เช่น มีเด็กหรือผู้สูงอายุร่วมเดินทาง"><?= e($old['note'] ?? '') ?></textarea></label>
  <?php if ($adminBooking): ?>
  <div class="form-grid"><label>สถานะเริ่มต้น<select name="status"><?php foreach (['new','contacted','confirmed'] as $s): ?><option value="<?= $s ?>" <?= ($old['status'] ?? 'new')===$s ? 'selected' : '' ?>><?= status_label($s) ?></option><?php endforeach ?></select></label><label>เวลาชำระหลังยืนยัน (ชั่วโมง)<input type="number" name="payment_hours" min="1" max="720" value="<?= e($old['payment_hours'] ?? 24) ?>" required></label></div>
+ <div data-terms-when="confirmed"><?php load_view('admin/payment_terms_fields',['terms_old'=>$old]); ?></div>
  <label>บันทึกภายใน<textarea name="admin_note" rows="3" maxlength="5000" placeholder="ช่องทางที่ลูกค้าติดต่อเข้ามา และรายละเอียดที่ตกลงกัน"><?= e($old['admin_note'] ?? '') ?></textarea></label>
  <label class="checkbox"><input type="checkbox" name="consent" value="1" required><span>ลูกค้ารับทราบ <a href="<?= base_url() . 'privacy' ?>" target="_blank" rel="noopener">การใช้ข้อมูลส่วนบุคคล</a> แล้ว</span></label>
  <button type="submit" class="btn full" data-busy="กำลังสร้างการจอง…" disabled>สร้างการจอง</button><p class="fineprint">ใช้ราคาและที่นั่งว่างเดียวกับหน้าเว็บ · เลือก “ยืนยันแล้ว” เพื่อตัดที่นั่งและออก Invoice ทันที · ไม่ส่งข้อความหาลูกค้าอัตโนมัติ</p>

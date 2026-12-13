@@ -42,6 +42,29 @@ class BillingAdminController extends Controller
         redirect_to(base_url().('admin/bookings/'.(int) $id));
     }
 
+    /** Changes the sales person printed on the booking's invoice. */
+    public function sales($id)
+    {
+        $this->post_only();
+        $adminId = filter_var(request()->post('sales_id'), FILTER_VALIDATE_INT);
+        $error = $adminId ? $this->billing->set_sales((int) $id, $adminId) : 'เลือกเซลผู้ดูแล';
+        session()->flash($error ? 'error' : 'success', $error ?: 'เปลี่ยนเซลผู้ดูแลแล้ว');
+        redirect_to(base_url().('admin/bookings/'.(int) $id).'#billing');
+    }
+
+    /** Replaces the deposit / full-payment terms of an issued invoice the customer has not started paying. */
+    public function terms($id)
+    {
+        $this->post_only();
+        $terms = $this->billing->posted_terms(request()->post(), $error);
+        if (! $error && ! $terms) {
+            $error = 'เลือกเก็บมัดจำ หรือชำระเต็มจำนวน';
+        }
+        $error = $error ?: $this->billing->set_terms((int) $id, $terms);
+        session()->flash($error ? 'error' : 'success', $error ?: 'บันทึกเงื่อนไขการชำระแล้ว');
+        redirect_to(base_url().('admin/bookings/'.(int) $id).'#billing');
+    }
+
     /** Adds a line (visa fee, extra night ...) to the booking's own bill, paid through the booking's payment page. */
     public function add_charge($id)
     {
@@ -89,7 +112,7 @@ class BillingAdminController extends Controller
         $errors = [];
         if (request_method() === 'post') {
             $values = [];
-            foreach (['company_address', 'company_tax_id', 'bank_name', 'bank_account', 'bank_holder', 'promptpay_number'] as $key) {
+            foreach (['company_address', 'company_tax_id', 'bank_name', 'bank_account', 'bank_holder', 'promptpay_number', 'signer_name', 'signer_company'] as $key) {
                 $v = request()->post($key);
                 if (! is_string($v) || mb_strlen($v) > 1000) {
                     $errors[] = 'ข้อมูลไม่ถูกต้องหรือยาวเกินกำหนด';
@@ -114,9 +137,27 @@ class BillingAdminController extends Controller
                     }
                 }
             }
+            // Company stamp printed beside the issuer's name on invoices, receipts and quotations. Transparent PNG works best.
+            if (! $errors && ! empty($_FILES['company_stamp']['name'])) {
+                $this->upload->initialize(['upload_path' => base_path('public/uploads/'), 'allowed_types' => 'jpg|jpeg|png', 'max_size' => 2048, 'max_width' => 4000, 'max_height' => 4000, 'encrypt_name' => true, 'file_ext_tolower' => true]);
+                if (! $this->upload->do_upload('company_stamp')) {
+                    $errors[] = strip_tags($this->upload->display_errors());
+                } else {
+                    $f = $this->upload->data();
+                    if (! @getimagesize($f['full_path'])) {
+                        @unlink($f['full_path']);
+                        $errors[] = 'ตราประทับต้องเป็นรูปภาพ';
+                    } else {
+                        $values['company_stamp'] = 'public/uploads/'.$f['file_name'];
+                    }
+                }
+            }
             if (! $errors) {
                 if (request()->post('remove_qr') === '1' && empty($values['payment_qr'])) {
                     $values['payment_qr'] = '';
+                }
+                if (request()->post('remove_stamp') === '1' && empty($values['company_stamp'])) {
+                    $values['company_stamp'] = '';
                 }
                 // In legacy production, with no transaction here, a failed write was ignored.
                 foreach ($values as $k => $v) {

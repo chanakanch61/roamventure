@@ -436,6 +436,11 @@ function thai_date($date)
 
     return date('j', $t).' '.$months[(int) date('n', $t)].' '.(date('Y', $t) + 543);
 }
+// A payment deadline as printed on documents, e.g. "15 ม.ค. 2570 เวลา 18:00 น.".
+function due_label($datetime)
+{
+    return $datetime ? thai_date($datetime).' เวลา '.date('H:i', strtotime($datetime)).' น.' : 'ยังไม่กำหนด';
+}
 // Thai text has no word spaces, so reading time is estimated from visible characters (~900 per minute).
 function reading_minutes($html)
 {

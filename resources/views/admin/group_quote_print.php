@@ -9,6 +9,7 @@ $address = trim((string) ($settings['company_address'] ?? ''));
 $taxId = trim((string) ($settings['company_tax_id'] ?? ''));
 $phone = trim((string) ($settings['phone'] ?? ''));
 $email = trim((string) ($settings['email'] ?? ''));
+$stampImg = ! empty($settings['company_stamp']) ? '<img class="stamp" src="'.e(base_url().$settings['company_stamp']).'" alt="ตราประทับบริษัท">' : '';
 ?>
 <!doctype html>
 <html lang="th">
@@ -109,7 +110,7 @@ $email = trim((string) ($settings['email'] ?? ''));
  <?php if (trim((string) $q['notes']) !== ''): ?><section class="block"><span class="label">หมายเหตุ</span><p><?= e($q['notes']) ?></p></section><?php endif ?>
 
  <div class="sign">
-  <div><div class="line"></div><b>ผู้เสนอราคา</b><br><small><?= e($q['prepared_by'] ?: $company) ?></small><br><small>วันที่ ........./........./.........</small></div>
+  <div><?= $stampImg ?><div class="line"></div><b>ผู้เสนอราคา</b><br><small><?= e($q['prepared_by'] ?: $company) ?></small><br><small>วันที่ ........./........./.........</small></div>
   <div><div class="line"></div><b>ผู้อนุมัติ / ยืนยันการสั่งซื้อ</b><br><small><?= e($q['customer_company'] ?: $q['customer_name']) ?></small><br><small>วันที่ ........./........./.........</small></div>
  </div>
 </article>

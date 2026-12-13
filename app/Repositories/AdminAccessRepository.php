@@ -77,7 +77,7 @@ class AdminAccessRepository
             return $map[$controller];
         }
         if ($controller === 'billing_admin') {
-            return $method === 'settings' ? 'payments.manage' : (in_array($method, ['review', 'extend', 'add_charge', 'remove_charge'], true) ? 'bookings.manage' : false);
+            return $method === 'settings' ? 'payments.manage' : (in_array($method, ['review', 'extend', 'terms', 'sales', 'add_charge', 'remove_charge'], true) ? 'bookings.manage' : false);
         }
         if ($controller === 'access_admin') {
             return in_array($method, ['roles', 'role', 'delete_role'], true) ? 'roles.manage' : (in_array($method, ['index', 'edit'], true) ? 'admins.manage' : false);
@@ -86,7 +86,7 @@ class AdminAccessRepository
             if (in_array($method, ['index', 'logout'], true)) {
                 return null;
             }
-            if (in_array($method, ['tours', 'edit', 'delete', 'preview', 'source_pdf', 'hotel_photo'], true)) {
+            if (in_array($method, ['tours', 'edit', 'delete', 'preview', 'print', 'source_pdf', 'hotel_photo'], true)) {
                 return 'tours.manage';
             }
             if (in_array($method, ['bookings', 'booking', 'new_booking'], true)) {

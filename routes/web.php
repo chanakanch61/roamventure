@@ -68,7 +68,8 @@ $page('admin/roles/{id}/delete', [AccessAdminController::class, 'delete_role'])-
 $page('admin/roles/{id}', [AccessAdminController::class, 'role'])->whereNumber('id');
 
 $page('admin/members', [MembersAdminController::class, 'index']);
-$page('admin/members/{id}', [MembersAdminController::class, 'edit'])->whereNumber('id');
+$page('admin/members/new', [MembersAdminController::class, 'create']);
+$page('admin/members/{id}',[MembersAdminController::class, 'edit'])->whereNumber('id');
 
 $page('admin/home-destinations',[HomeDestinationsAdminController::class, 'index']);
 $page('admin/banners', [BannersAdminController::class, 'index']);
@@ -87,6 +88,8 @@ $page('admin/destinations/{kind}', [DestinationsAdminController::class, 'index']
 $page('admin/payment-settings', [BillingAdminController::class, 'settings']);
 $page('admin/payments/{id}', [BillingAdminController::class, 'review'])->whereNumber('id');
 $page('admin/bookings/{id}/extend', [BillingAdminController::class, 'extend'])->whereNumber('id');
+$page('admin/bookings/{id}/terms', [BillingAdminController::class, 'terms'])->whereNumber('id');
+$page('admin/bookings/{id}/sales', [BillingAdminController::class, 'sales'])->whereNumber('id');
 $page('admin/bookings/{id}/charges', [BillingAdminController::class, 'add_charge'])->whereNumber('id');
 $page('admin/bookings/{id}/charges/{chargeId}/delete', [BillingAdminController::class, 'remove_charge'])->whereNumber(['id', 'chargeId']);
 $page('admin/bookings/{bookingId}/passport/{number}', [PassportsController::class, 'admin'])->whereNumber(['bookingId', 'number']);
@@ -120,6 +123,7 @@ $page('admin/tours/new', [AdminController::class, 'edit']);
 $page('admin/tours/hotel-photo', [AdminController::class, 'hotel_photo']);
 $page('admin/tours/{id}', [AdminController::class, 'edit'])->whereNumber('id');
 $page('admin/tours/{id}/source-pdf', [AdminController::class, 'source_pdf'])->whereNumber('id');
+$page('admin/tours/{id}/print', [AdminController::class, 'print'])->whereNumber('id');
 $page('admin/tours/{id}/delete', [AdminController::class, 'delete'])->whereNumber('id');
 $page('admin/preview/{id}', [AdminController::class, 'preview'])->whereNumber('id');
 $page('admin/bookings', [AdminController::class, 'bookings']);

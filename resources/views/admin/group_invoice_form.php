@@ -90,7 +90,7 @@ $row = fn ($i, $item) => '<tr data-gq-row><td class="gi-desc">'.$desc($i, (strin
    <label>ที่อยู่<textarea name="customer_address" rows="2" maxlength="1000"><?= $val('customer_address') ?></textarea></label>
    <div class="form-grid"><label>เลขประจำตัวผู้เสียภาษี<input name="customer_tax_id" maxlength="30" value="<?= $val('customer_tax_id') ?>"></label><label>สาขาของลูกค้า<input name="customer_branch" maxlength="60" value="<?= $val('customer_branch') ?>" placeholder="สำนักงานใหญ่ หรือ สาขาที่ 00001"></label></div>
    <div class="form-grid"><label>โทรศัพท์<input name="customer_phone" maxlength="40" value="<?= $val('customer_phone') ?>"></label><label>อีเมล<input name="customer_email" type="email" maxlength="190" value="<?= $val('customer_email') ?>"></label></div>
-   <label>สาขาของบริษัทเรา (ผู้ออกใบกำกับภาษี)<input name="seller_branch" maxlength="60" value="<?= $val('seller_branch') ?>"></label>
+   <label>ผู้ออกใบแจ้งหนี้ / เซลผู้ดูแล<input name="created_by" maxlength="120" value="<?= $inv['created_by'] ?? '' ? $val('created_by') : e((string) session('admin_name')) ?>"><small>ชื่อที่พิมพ์ในช่องลงนามของใบแจ้งหนี้</small></label><label>สาขาของบริษัทเรา (ผู้ออกใบกำกับภาษี)<input name="seller_branch" maxlength="60" value="<?= $val('seller_branch') ?>"></label>
    <label>หมายเหตุ<textarea name="notes" rows="2" maxlength="3000"><?= $val('notes') ?></textarea></label>
    <?php if ($editable): ?><button class="btn" type="submit"><?= $inv['id'] ? 'บันทึกใบแจ้งหนี้' : 'สร้างใบแจ้งหนี้' ?></button><?php endif ?>
   </section>

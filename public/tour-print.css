@@ -1,0 +1,99 @@
+/* Printed tour program (A4): letterhead, day-by-day plan, dates and prices, contact and QR. */
+@page{size:A4;margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7e2;color:#1c2628;font:13px/1.6 'Noto Sans Thai','Plus Jakarta Sans',Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,p,ul,figure{margin:0}
+ul{padding:0;list-style:none}
+.preline{white-space:pre-line;overflow-wrap:anywhere}
+.toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:#13262b;color:#fff}
+.toolbar a,.toolbar button{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:inherit;font-size:13px}
+.toolbar button{background:#f2a541;color:#13262b;border:0;border-radius:999px;padding:10px 18px;font-weight:600;cursor:pointer}
+.toolbar .hint{color:#b7c4c7;font-size:12px}
+.sheet{width:210mm;min-height:297mm;margin:24px auto;padding:14mm 14mm 12mm;background:#fff;box-shadow:0 10px 40px #0002;border-top:6px solid #0f5c6e;display:flex;flex-direction:column;gap:18px}
+.kicker{display:block;font:700 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:2px;color:#0f5c6e}
+.letterhead{display:flex;justify-content:space-between;gap:24px;padding-bottom:14px;border-bottom:1px solid #d8d4cc}
+.company{display:flex;gap:16px;align-items:flex-start;min-width:0}
+.company .logo{font:800 22px 'Plus Jakarta Sans',sans-serif;letter-spacing:-1px;white-space:nowrap}
+.company .logo span{font-weight:500}.company .logo b{color:#999}
+.company .logo img{max-height:52px;max-width:170px;width:auto;display:block}
+.company>div>b{font-size:14px}
+.company p{font-size:11.5px;color:#3d484b;white-space:pre-line}
+.contact{font-size:11.5px;color:#3d484b;text-align:right;white-space:nowrap}
+.contact li{display:flex;align-items:center;justify-content:flex-end;gap:6px;line-height:1.75}
+.contact span{color:#5b6669;font-size:10.5px}
+.intro{display:flex;gap:20px;align-items:flex-start}
+.intro-text{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.intro h1{font-size:26px;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px}
+.chips span{background:#eef3f4;padding:2px 10px;border-radius:999px}
+.summary{font-size:12.5px;color:#3d484b;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.cover{width:62mm;height:42mm;object-fit:cover;border-radius:10px;flex-shrink:0}
+.highlights{background:#f6f4f0;border-radius:10px;padding:12px 16px;break-inside:avoid}
+.highlights h2{font-size:13.5px;margin-bottom:4px}
+.highlights ul{columns:2;column-gap:22px;font-size:12.5px}
+.highlights li{break-inside:avoid;padding-left:12px;position:relative}
+.highlights li:before{content:'•';position:absolute;left:0;color:#0f5c6e}
+.block h2{font-size:16px;margin-bottom:8px;break-after:avoid}
+.block h3{font-size:13px;margin:8px 0 4px;break-after:avoid}
+.note{font-size:11px;color:#5b6669;margin-top:6px}
+.grid{width:100%;border-collapse:collapse;font-size:12px}
+.grid th{background:#f6f4f0;text-align:left;font-weight:600;padding:6px 10px;border-bottom:1px solid #d8d4cc}
+.grid td{padding:6px 10px;border-bottom:1px solid #e3e0da;vertical-align:top}
+.grid tr{break-inside:avoid}
+.grid .n{text-align:right;white-space:nowrap}
+.grid s{color:#767676;font-size:11px}
+.grid small{color:#5b6669}
+/* Price periods and terms stay whole on one page; only the day-by-day plan flows across pages. */
+.period{margin-bottom:10px;break-inside:avoid}
+.day{display:flex;gap:14px;padding:10px 0;border-top:1px solid #e3e0da}
+.day-no{width:44px;flex-shrink:0;font:800 24px/1 'Plus Jakarta Sans',sans-serif}
+.day-no small{display:block;font-size:10px;letter-spacing:1px;color:#0f5c6e;margin-bottom:2px}
+.day-body{flex:1;min-width:0;font-size:12.5px}
+.day-body h3{font-size:14px;margin:0 0 3px;break-after:avoid}
+.day-body p{color:#3d484b;orphans:3;widows:3}
+.day-facts{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:5px;font-size:11.5px;color:#3d484b}
+.day-facts em{font-style:normal;margin-right:8px}
+.day-facts em.no{color:#767676}
+/* Day photos: big enough to see the place; fewer photos get more height. */
+.photo-row{display:grid;gap:6px;margin-top:6px;break-inside:avoid}
+.photo-row-1{grid-template-columns:1fr}.photo-row-2{grid-template-columns:1fr 1fr}.photo-row-3{grid-template-columns:repeat(3,1fr)}
+.photo-row img{width:100%;height:36mm;object-fit:cover;border-radius:8px;display:block;background:#eef3f4}
+.photo-row-1 img{height:52mm}.photo-row-2 img{height:42mm}
+.photo-row figcaption{font-size:10.5px;color:#5b6669;margin-top:2px;line-height:1.4}
+.hotels{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:8px 10px;background:#f6f4f0;border-radius:8px}
+.hotel-name{font-size:12px;color:#1c2628}
+.hotel-name small{color:#5b6669;font-size:11px}
+.hotel{break-inside:avoid}
+.hotel-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:4px}
+.hotel-photos img{width:100%;height:24mm;object-fit:cover;border-radius:6px;display:block;background:#e3e0da}
+.grid td small{display:block;font-size:11px;color:#5b6669}
+.grid td.pay b{display:block;font-size:12px}
+.pay-steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;break-inside:avoid}
+.pay-steps div{border:1px solid #d8d4cc;border-radius:8px;padding:8px 10px;font-size:12px}
+.pay-steps span{display:block;font-size:10.5px;letter-spacing:.5px;color:#0f5c6e;font-weight:700}
+.pay-steps b{display:block}
+.pay-steps small{color:#5b6669;font-size:11px}
+.policies{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:12px;break-inside:avoid}
+.policies h2{font-size:13.5px;margin-bottom:4px}
+.policies li{padding-left:12px;position:relative}
+.policies li:before{content:"•";position:absolute;left:0;color:#0f5c6e}
+.coverage{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;break-inside:avoid}
+.coverage .box{border:1px solid #d8d4cc;border-radius:10px;padding:12px 14px;font-size:12px}
+.coverage h2{font-size:13.5px;margin-bottom:4px}
+.coverage .ok{color:#0f5c6e}.coverage .ex{color:#9a3d12}
+.coverage li{padding-left:14px;position:relative;break-inside:avoid}
+.coverage .ok+ul li:before{content:'✓';position:absolute;left:0;color:#0f5c6e}
+.coverage .ex+ul li:before{content:'–';position:absolute;left:0;color:#9a3d12}
+.contact-card{display:flex;gap:18px;align-items:center;background:#13262b;color:#fff;border-radius:12px;padding:16px 20px;break-inside:avoid}
+.contact-card .kicker{color:#f2a541;margin-bottom:4px}
+.contact-text{flex:1;min-width:0;font-size:12px;color:#d5dfe1}
+.sales{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px;color:#fff;margin-bottom:4px}
+.qr{width:28mm;text-align:center;flex-shrink:0}
+.qr svg{display:block;width:28mm;height:28mm;border-radius:6px}
+.qr figcaption{font-size:10px;color:#d5dfe1;margin-top:4px}
+.fineprint{font-size:10.5px;color:#5b6669;text-align:center}
+@media print{
+ body{background:#fff}
+ .toolbar{display:none}
+ .sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;border-top:0}
+}

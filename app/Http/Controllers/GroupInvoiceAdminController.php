@@ -310,7 +310,7 @@ class GroupInvoiceAdminController extends Controller
 
     private function fields(array $invoice): array
     {
-        $keys = ['label', 'share_type', 'share_value', 'issue_date', 'due_date', 'customer_name', 'customer_company', 'customer_address', 'customer_tax_id', 'customer_branch', 'customer_phone', 'customer_email', 'seller_branch', 'notes'];
+        $keys = ['label', 'share_type', 'share_value', 'issue_date', 'due_date', 'customer_name', 'customer_company', 'customer_address', 'customer_tax_id', 'customer_branch', 'customer_phone', 'customer_email', 'seller_branch', 'notes', 'created_by'];
         if ($invoice['kind'] === 'charges') {
             $keys = array_merge($keys, ['title', 'travel_dates', 'travelers', 'vat_mode', 'vat_rate', 'wht_enabled', 'wht_rate']);
             $invoice['items'] = json_encode(array_values($invoice['items']), JSON_UNESCAPED_UNICODE);
@@ -323,11 +323,15 @@ class GroupInvoiceAdminController extends Controller
     /** Fields every invoice has: label, dates, customer, notes. */
     private function read_common(array $invoice, array &$errors): array
     {
-        foreach (['label' => 200, 'customer_name' => 180, 'customer_company' => 200, 'customer_address' => 1000, 'customer_tax_id' => 30, 'customer_branch' => 60, 'customer_phone' => 40, 'customer_email' => 190, 'seller_branch' => 60, 'notes' => 3000] as $key => $max) {
+        foreach (['label' => 200, 'customer_name' => 180, 'customer_company' => 200, 'customer_address' => 1000, 'customer_tax_id' => 30, 'customer_branch' => 60, 'customer_phone' => 40, 'customer_email' => 190, 'seller_branch' => 60, 'notes' => 3000, 'created_by' => 120] as $key => $max) {
             $invoice[$key] = $this->value($key);
             if (mb_strlen($invoice[$key]) > $max) {
                 $errors[] = 'ข้อความยาวเกินกำหนด: '.$key;
             }
+        }
+        // Sales person printed as the issuer; defaults to whoever is signed in.
+        if ($invoice['created_by'] === '') {
+            $invoice['created_by'] = (string) session('admin_name');
         }
         if ($invoice['label'] === '') {
             $errors[] = $invoice['kind'] === 'charges' ? 'กรุณาระบุหัวข้อใบแจ้งหนี้ เช่น ค่าวีซ่าและค่าใช้จ่ายเพิ่มเติม' : 'กรุณาระบุชื่องวด เช่น งวดที่ 1 มัดจำ 30%';

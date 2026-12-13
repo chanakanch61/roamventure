@@ -156,7 +156,15 @@ class AccountController extends Controller
         if (! is_array($ids) || ! $ids || count($ids) > 50 || array_filter($ids, fn ($id) => ! is_string($id) || ! ctype_digit($id))) {
             $this->json(['error' => 'เลือกโปรแกรม 1–50 รายการ'], 422);
         }
-        $text = $this->members->copy_text($ids);
+        // Optional rate rows picked on a private program's price table: rates[<program id>][] = "<departure id>|<min>|<max>|<level>".
+        $rates = request()->post('rates');
+        $rates = is_array($rates) ? $rates : [];
+        foreach ($rates as $id => $keys) {
+            if (! ctype_digit((string) $id) || ! is_array($keys) || count($keys) > 100 || array_filter($keys, fn ($key) => ! is_string($key) || strlen($key) > 300)) {
+                $this->json(['error' => 'ข้อมูลราคาที่เลือกไม่ถูกต้อง'], 422);
+            }
+        }
+        $text = $this->members->copy_text($ids, $rates);
         if ($text === '') {
             $this->json(['error' => 'โปรแกรมที่เลือกปิดรับจองแล้ว'], 422);
         }

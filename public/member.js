@@ -244,6 +244,14 @@
   localStorage.setItem(STORE, JSON.stringify(selection));
   const ids = new Set(selection.map(item => item.id));
   document.querySelectorAll('[data-copy-select]').forEach(box => { box.checked = ids.has(box.dataset.copySelect); });
+  const picked = new Set(selection.flatMap(item => (item.rates || []).map(key => item.id + '#' + key)));
+  document.querySelectorAll('[data-copy-rate]').forEach(box => { box.checked = picked.has(box.dataset.copyRate + '#' + box.value); });
+  document.querySelectorAll('[data-copy-level]').forEach(levelBox => {
+   const rows = [...levelBox.closest('tbody').querySelectorAll('[data-copy-rate]')];
+   const on = rows.filter(box => box.checked).length;
+   levelBox.checked = rows.length > 0 && on === rows.length;
+   levelBox.indeterminate = on > 0 && on < rows.length;
+  });
   bar.querySelector('[data-copy-count]').textContent = selection.length;
   bar.hidden = !selection.length;
   document.body.classList.toggle('has-copy-bar', selection.length > 0);
@@ -251,14 +259,36 @@
  document.addEventListener('change', event => {
   const box = event.target.closest('[data-copy-select]');
   if (!box) return;
+  const kept = selection.find(item => item.id === box.dataset.copySelect);
   selection = selection.filter(item => item.id !== box.dataset.copySelect);
-  if (box.checked) selection.push({id: box.dataset.copySelect, title: box.dataset.title});
+  if (box.checked) selection.push({id: box.dataset.copySelect, title: box.dataset.title, whole: true, rates: kept?.rates || []});
   status.textContent = '';
   render();
  });
+ // Rate rows on a private program's price table: the program joins the selection carrying the picked rows,
+ // and leaves it again when its last row is cleared (unless it was also ticked as a whole program).
+ const pickRates = (boxes, on) => {
+  boxes.forEach(box => {
+   const id = box.dataset.copyRate;
+   let item = selection.find(entry => entry.id === id);
+   if (!item && !on) return;
+   if (!item) selection.push(item = {id, title: box.dataset.title, rates: []});
+   item.rates = (item.rates || []).filter(key => key !== box.value);
+   if (on) item.rates.push(box.value);
+   if (!item.rates.length && !item.whole) selection = selection.filter(entry => entry !== item);
+  });
+  status.textContent = '';
+  render();
+ };
+ document.addEventListener('change', event => {
+  const row = event.target.closest('[data-copy-rate]');
+  if (row) return pickRates([row], row.checked);
+  const level = event.target.closest('[data-copy-level]');
+  if (level) pickRates([...level.closest('tbody').querySelectorAll('[data-copy-rate]')], level.checked);
+ });
  document.querySelector('[data-copy-all]')?.addEventListener('click', () => {
   document.querySelectorAll('[data-copy-select]').forEach(box => {
-   if (!selection.some(item => item.id === box.dataset.copySelect)) selection.push({id: box.dataset.copySelect, title: box.dataset.title});
+   if (!selection.some(item => item.id === box.dataset.copySelect)) selection.push({id: box.dataset.copySelect, title: box.dataset.title, whole: true});
   });
   render();
  });
@@ -279,7 +309,10 @@
  bar.querySelector('[data-copy-run]').addEventListener('click', async event => {
   const button = event.currentTarget;
   const data = new FormData();
-  selection.forEach(item => data.append('ids[]', item.id));
+  selection.forEach(item => {
+   data.append('ids[]', item.id);
+   (item.rates || []).forEach(key => data.append('rates[' + item.id + '][]', key));
+  });
   button.disabled = true;
   status.textContent = 'กำลังเตรียมข้อความ…';
   const textPromise = post(button.dataset.url, data).then(result => {

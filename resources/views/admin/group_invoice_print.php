@@ -9,6 +9,7 @@ $address = trim((string) ($settings['company_address'] ?? ''));
 $taxId = trim((string) ($settings['company_tax_id'] ?? ''));
 $phone = trim((string) ($settings['phone'] ?? ''));
 $email = trim((string) ($settings['email'] ?? ''));
+$stampImg = ! empty($settings['company_stamp']) ? '<img class="stamp" src="'.e(base_url().$settings['company_stamp']).'" alt="ตราประทับบริษัท">' : '';
 if ($receipt) {
     $kicker = $hasVat ? 'RECEIPT / TAX INVOICE' : 'RECEIPT';
     $heading = $hasVat ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบเสร็จรับเงิน';
@@ -150,9 +151,9 @@ $bank = array_filter([trim((string) ($account['bank_name'] ?? '')), trim((string
  <div class="sign">
   <?php if ($receipt): ?>
   <div><div class="line"></div><b>ผู้รับเงิน</b><br><small><?= e($company) ?></small><br><small>วันที่ ........./........./.........</small></div>
-  <div><div class="line"></div><b>ผู้มีอำนาจลงนาม</b><br><small><?= e($company) ?></small><br><small>วันที่ ........./........./.........</small></div>
+  <div><?= $stampImg ?><div class="line"></div><b>ผู้มีอำนาจลงนาม</b><br><?php $signerName = trim((string) ($settings['signer_name'] ?? '')); ?><?php if ($signerName !== ''): ?><small><?= e($signerName) ?></small><br><?php endif ?><small>ในนาม <?= e(trim((string) ($settings['signer_company'] ?? '')) ?: $company) ?></small><br><small>วันที่ ........./........./.........</small></div>
   <?php else: ?>
-  <div><div class="line"></div><b>ผู้ออกใบแจ้งหนี้</b><br><small><?= e($i['created_by'] ?: $company) ?></small><br><small>วันที่ ........./........./.........</small></div>
+  <div><?= $stampImg ?><div class="line"></div><b>ผู้ออกใบแจ้งหนี้</b><br><small><?= e($i['created_by'] ?: $company) ?></small><br><small>วันที่ ........./........./.........</small></div>
   <div><div class="line"></div><b>ผู้รับวางบิล</b><br><small><?= e($i['customer_company'] ?: $i['customer_name']) ?></small><br><small>วันที่ ........./........./.........</small></div>
   <?php endif ?>
  </div>

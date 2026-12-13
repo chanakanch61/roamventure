@@ -7,4 +7,12 @@
 <small>บัญชีที่ระงับจะถูกออกจากระบบในการเปิดหน้าครั้งถัดไป ประวัติการจองยังอยู่ครบ</small>
 <button class="btn" type="submit">บันทึก</button>
 </form>
+<form method="post" class="panel access-form" id="member-password-form"><?= csrf_field() ?><input type="hidden" name="action" value="password">
+<h2 style="margin-top:0">เปลี่ยนรหัสผ่าน</h2>
+<small>ใช้เมื่อลูกค้าลืมรหัสผ่านหรือขอให้ทีมงานตั้งให้ สมาชิกจะถูกออกจากระบบทุกอุปกรณ์ แล้วต้องเข้าสู่ระบบใหม่ด้วยรหัสผ่านนี้</small>
+<?php if ($passwordErrors): ?><div class="notice error" role="alert"><?= e(implode(' ', $passwordErrors)) ?></div><?php endif ?>
+<label for="member-new-password">รหัสผ่านใหม่</label><input id="member-new-password" name="password" type="password" minlength="8" maxlength="72" required autocomplete="new-password" aria-describedby="member-new-password-help"><small id="member-new-password-help">8–72 ตัวอักษร</small>
+<label for="member-new-password-confirm">ยืนยันรหัสผ่านใหม่</label><input id="member-new-password-confirm" name="password_confirm" type="password" minlength="8" maxlength="72" required autocomplete="new-password">
+<button class="btn" type="submit">เปลี่ยนรหัสผ่าน</button>
+</form>
 <section class="panel"><div class="section-head"><h2>การจองของสมาชิก</h2></div><?php load_view('admin/booking_table',['bookings'=>$bookings]); ?></section>

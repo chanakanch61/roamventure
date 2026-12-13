@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Support\CustomerMail;
+use App\Support\PrivatePackage;
 use App\Support\ResolvesServices;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -376,10 +377,16 @@ class MemberRepository
     }
 
     /** Plain text for the selected published programs, in the order given, ready to paste into a chat. */
-    public function copy_text(array $ids): string
+    public function copy_text(array $ids, array $rates = []): string
     {
         $blocks = [];
         foreach ($this->published_cards($ids) as $tour) {
+            $picked = $this->picked_rates_text($tour, $rates[$tour['id']] ?? []);
+            if ($picked !== '') {
+                $blocks[] = $picked;
+
+                continue;
+            }
             $blocks[] = implode("\n", [
                 // Titles already say how many days and nights.
                 'รหัส '.$tour['code'].' '.$tour['title'],
@@ -394,6 +401,73 @@ class MemberRepository
     }
 
     // Members list for /admin/members.
+    /**
+     * Staff-created account (walk-in or phone customer): skips the email code, so email_verified_at stays
+     * null until the member proves the address some other way. Returns [errors, new id]; errors are
+     * field => message, or ['' => message] when the insert itself fails.
+     */
+    public function create_by_admin(array $input): array
+    {
+        $errors = [];
+        $name = $this->text($input['name'] ?? null);
+        $email = mb_strtolower($this->text($input['email'] ?? null));
+        $phone = $this->text($input['phone'] ?? null);
+        $lineId = $this->text($input['line_id'] ?? null);
+        $role = $input['role'] ?? null;
+        $active = $input['is_active'] ?? null;
+        if ($name === '' || mb_strlen($name) > 120) {
+            $errors['name'] = 'กรุณาใส่ชื่อไม่เกิน 120 ตัวอักษร';
+        }
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            $errors['email'] = 'กรุณาใส่อีเมลที่ถูกต้อง';
+        }
+        if (! preg_match('/^[0-9+() -]{8,25}$/D', $phone)) {
+            $errors['phone'] = 'กรุณาใส่เบอร์โทรศัพท์ 8–25 หลัก';
+        }
+        if (mb_strlen($lineId) > 100) {
+            $errors['line_id'] = 'LINE ID ยาวเกินไป';
+        }
+        if (! is_string($role) || ! isset(self::ROLES[$role])) {
+            $errors['role'] = 'กรุณาเลือกบทบาท';
+        }
+        if (! in_array($active, ['0', '1'], true)) {
+            $errors['is_active'] = 'กรุณาเลือกสถานะบัญชี';
+        }
+        $errors += $this->password_errors($input['password'] ?? null, $input['password_confirm'] ?? null);
+        if (! isset($errors['email']) && DB::table('members')->where('email', $email)->exists()) {
+            $errors['email'] = 'อีเมลนี้มีบัญชีอยู่แล้ว';
+        }
+        if ($errors) {
+            return [$errors, 0];
+        }
+        $now = date('Y-m-d H:i:s');
+        try {
+            $id = DB::table('members')->insertGetId(['name' => $name, 'email' => $email, 'phone' => $phone, 'line_id' => $lineId, 'password_hash' => password_hash($input['password'], PASSWORD_DEFAULT), 'role' => $role, 'is_active' => (int) $active, 'email_verified_at' => null, 'last_login_at' => null, 'created_at' => $now, 'updated_at' => $now]);
+        } catch (QueryException $e) {
+            // Unique email: someone signed up with it between the check and the insert.
+            return [['email' => 'อีเมลนี้มีบัญชีอยู่แล้ว'], 0];
+        }
+        // A pending self sign-up for the same address could otherwise still complete and hit the unique key.
+        DB::table('member_signups')->where('email', $email)->delete();
+
+        return [[], (int) $id];
+    }
+
+    /**
+     * Staff sets a new password (customer forgot it, or asked by phone). Returns field => message errors,
+     * empty once saved. The new hash no longer matches the session fingerprint, so current() signs the
+     * member out everywhere on their next request.
+     */
+    public function set_password_by_admin(int $id, $password, $confirm): array
+    {
+        $errors = $this->password_errors($password, $confirm);
+        if (! $errors) {
+            DB::table('members')->where('id', $id)->update(['password_hash' => password_hash($password, PASSWORD_DEFAULT), 'updated_at' => date('Y-m-d H:i:s')]);
+        }
+
+        return $errors;
+    }
+
     public function search($q, $role)
     {
         $query = DB::table('members as m')->selectRaw('m.*, (SELECT COUNT(*) FROM bookings b WHERE b.member_id=m.id) booking_count, (SELECT COUNT(*) FROM member_favorites f WHERE f.member_id=m.id) favorite_count');
@@ -425,6 +499,47 @@ class MemberRepository
         }
 
         return array_values(array_filter(array_map(fn ($id) => $byId[$id] ?? null, $ids)));
+    }
+
+    /**
+     * A private program with rate rows picked on its price table: the period, then each package and its
+     * picked group sizes at today's selling price. Empty when none of the keys match a live rate.
+     */
+    private function picked_rates_text($tour, array $keys): string
+    {
+        if ($tour['program_type'] !== 'private' || ! $keys) {
+            return '';
+        }
+        $wanted = array_flip($keys);
+        $sections = [];
+        foreach ($tour['card_periods'] ?? [] as $period) {
+            $levels = [];
+            foreach (json_decode($period['private_rates'] ?? '[]', true) ?: [] as $rate) {
+                $key = $period['id'].'|'.(int) $rate['min'].'|'.(int) $rate['max'].'|'.$rate['level'];
+                if (isset($wanted[$key])) {
+                    $levels[$rate['level']][] = $rate;
+                }
+            }
+            if (! $levels) {
+                continue;
+            }
+            $when = PrivatePackage::anytime($period) ? 'เดินทางได้ทุกวัน' : 'ช่วงเดินทาง '.thai_date($period['start_date']).' – '.thai_date($period['end_date']);
+            $lines = [$when.' · กรุ๊ปส่วนตัว ราคาตามจำนวนผู้เดินทาง'];
+            foreach ($levels as $level => $levelRates) {
+                usort($levelRates, fn ($a, $b) => $a['min'] <=> $b['min']);
+                $lines[] = 'แพ็กเกจ : '.$level;
+                foreach ($levelRates as $rate) {
+                    $people = (int) $rate['min'] === (int) $rate['max'] ? (int) $rate['min'] : (int) $rate['min'].'-'.(int) $rate['max'];
+                    $lines[] = $people.' ท่าน ราคา '.money($rate['price']).' บาท/ท่าน';
+                }
+            }
+            $sections[] = implode("\n", $lines);
+        }
+        if (! $sections) {
+            return '';
+        }
+
+        return implode("\n", ['รหัส '.$tour['code'].' '.$tour['title'], implode("\n\n", $sections), base_url().'tours/'.rawurlencode($tour['code'])]);
     }
 
     private function period_text($tour): string

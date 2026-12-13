@@ -76,3 +76,5 @@ body{margin:0;background:#e9e7e2;color:#1a1a1a;font:13px/1.65 'Noto Sans Thai','
 .pay img{width:110px;height:110px;object-fit:contain;border:1px solid #ddd;border-radius:8px}
 .paid-box{margin-top:14px;padding:10px 14px;border:1.5px solid #1e7a3c;border-radius:8px;color:#1e5a33;break-inside:avoid}
 .void{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:120px;font-weight:800;color:#c62828;opacity:.16;letter-spacing:10px;pointer-events:none;z-index:1}
+.sign>div{position:relative}.sign .stamp{position:absolute;left:50%;top:-6px;transform:translateX(-50%) rotate(-6deg);width:100px;height:100px;object-fit:contain;opacity:.88;mix-blend-mode:multiply;pointer-events:none}
+@media print{.sign .stamp{width:84px;height:84px;top:-14px}}

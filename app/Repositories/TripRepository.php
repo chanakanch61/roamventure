@@ -855,7 +855,8 @@ class TripRepository
         return $data;
     }
 
-    public function update_booking($id, $status, $note, $hours = 24)
+    /** $terms: admin-set payment terms (BillingRepository::posted_terms()), used when this issues the first invoice. */
+    public function update_booking($id, $status, $note, $hours = 24, $terms = null)
     {
         $initial = DB::table('bookings')->where('id', $id)->first();
         if (! $initial) {
@@ -893,7 +894,12 @@ class TripRepository
         }
         $this->billing->soft(fn () => DB::table('bookings')->where('id', $id)->update(['status' => $status, 'admin_note' => $note, 'updated_at' => date('Y-m-d H:i:s')]));
         if ($status === 'confirmed') {
-            $this->billing->issue($booking,$hours);
+            $issueError = $this->billing->issue($booking, $hours, $terms);
+            if ($issueError) {
+                DB::rollBack();
+
+                return $issueError;
+            }
         }
         if ($status !== ($booking['status'] ?? null)) {
             $this->billing->event($id,'สถานะการจอง: '.status_label($status),session('admin_id') ?: null);

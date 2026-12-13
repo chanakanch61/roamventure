@@ -249,6 +249,18 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
         return response(file_get_contents(base_path($path)), 200, ['Content-Type' => 'application/pdf; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="tour-'.(int) $id.'.pdf"']);
     }
 
+    /** A4 tour program for customers: letterhead, day-by-day plan, dates and prices, and a QR code to the tour page. */
+    public function print($id)
+    {
+        $tour = $this->trips->find((int) $id, false, true);
+        if (! $tour) {
+            show_404();
+        }
+        $data = ['tour' => $tour, 'settings' => $this->settings, 'license' => tour_license($this->settings), 'company' => trim($this->settings['company_name'] ?? '') ?: 'RoamVenture'];
+
+        return response(load_view('admin/tour_print', $data, true));
+    }
+
     public function edit($id = 0)
     {
         $id = (int) $id;
@@ -825,10 +837,15 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             } elseif (! $hours || $hours < 1 || $hours > 720) {
                 $error = 'กำหนดเวลาชำระ 1–720 ชั่วโมง';
             }
+            // Deposit / full-payment terms typed for this booking; only used when it is created confirmed.
+            $terms = $status === 'confirmed' ? $this->billing->posted_terms(request()->post(), $termsError) : null;
+            if (! $error && ! empty($termsError)) {
+                $error = $termsError;
+            }
             $back = base_url().'admin/bookings/new?'.http_build_query(['tour' => $rate['tour_id'] ?? request()->post('tour_id'), 'departure' => is_scalar($departureId) ? $departureId : '']);
             if ($error) {
                 session()->flash('error', $error);
-                session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'admin_note', 'status', 'payment_hours', 'addons'])));
+                session()->flash('booking_old', array_intersect_key(request()->post(), array_flip(['customer_name', 'phone', 'email', 'line_id', 'note', 'admin_note', 'status', 'payment_hours', 'addons', 'pay_mode', 'deposit_amount', 'deposit_due', 'balance_due', 'full_due'])));
                 redirect_to($back);
             }
             $note = trim((string) request()->post('admin_note'));
@@ -843,7 +860,7 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             }
             $this->billing->event($booking['id'], 'สร้างการจองโดยแอดมิน', session('admin_id') ?: null);
             // Confirmation reuses the follow-up flow so seats and the invoice are checked the same way.
-            $confirmError = $status === 'confirmed' ? $this->trips->update_booking((int) $booking['id'], 'confirmed', $note, $hours) : null;
+            $confirmError = $status === 'confirmed' ? $this->trips->update_booking((int) $booking['id'], 'confirmed', $note, $hours, $terms) : null;
             session()->flash($confirmError ? 'error' : 'success', $confirmError ? 'สร้างการจองแล้ว แต่ยืนยันไม่สำเร็จ: '.$confirmError : 'สร้างการจอง '.$booking['reference'].' แล้ว');
             redirect_to(base_url().('admin/bookings/'.$booking['id']));
         }
@@ -882,7 +899,16 @@ return $this->render('detail', ['title' => 'ตัวอย่าง: '.$tour['t
             if (! $hours || $hours < 1 || $hours > 720) {
                 show_error('กำหนดเวลาชำระ 1–720 ชั่วโมง', 400);
             }
-            $error = $this->trips->update_booking((int) $id, $status, $note, $hours);
+            // Terms apply only when this save issues the first invoice; afterwards they are changed under Billing.
+            $terms = null;
+            if ($status === 'confirmed' && ! $this->billing->invoice((int) $id)) {
+                $terms = $this->billing->posted_terms(request()->post(), $termsError);
+                if (! empty($termsError)) {
+                    session()->flash('error', $termsError);
+                    redirect_to(base_url().('admin/bookings/'.$id));
+                }
+            }
+            $error = $this->trips->update_booking((int) $id, $status, $note, $hours, $terms);
             session()->flash($error ? 'error' : 'success', $error ?: 'อัปเดตคำขอและที่นั่งว่างแล้ว');
             redirect_to(base_url().('admin/bookings/'.$id));
         }

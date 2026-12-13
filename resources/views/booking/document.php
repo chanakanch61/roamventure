@@ -9,6 +9,24 @@ $extraCharges=$receipt ? ($receipt['charges'] ?? []) : app(\App\Repositories\Bil
 $bookingAddons=app(\App\Repositories\BillingRepository::class)->addons($booking['id']);
 $billTotal=$receipt ? ($receipt['bill_total'] ?? $b['total_price']) : $invoice['total_amount'];
 $company=trim($settings['company_name'] ?? '') ?: (($seller['company_name'] ?? '') ?: 'RoamVenture');
+// Signature block: the staff member who issued the invoice / approved the payment, beside the company stamp.
+$issuerId=$payment ? $payment['reviewed_by'] : $invoice['issued_by'];
+$issuerName=$issuerId ? (string) \Illuminate\Support\Facades\DB::table('admins')->where('id',$issuerId)->value('name') : '';
+$issuedOn=$payment ? $payment['reviewed_at'] : $invoice['issued_at'];
+$stamp=$settings['company_stamp'] ?? '';
+// Authorised signatory and the company signed for, from /admin/payment-settings.
+$signerName=trim((string)($settings['signer_name'] ?? ''));
+$signerFor='ในนาม '.(trim((string)($settings['signer_company'] ?? '')) ?: $company);
+$signRight=['ผู้มีอำนาจลงนาม',$signerName ?: $signerFor,$signerName ? $signerFor : '',null];
+if (!$payment) {
+ $billing=app(\App\Repositories\BillingRepository::class);
+ // Where to pay: the accounts set now in /admin/payment-settings, else those saved when the invoice was issued.
+ $account=$billing->account();
+ if (!$billing->account_ready($account)) $account=$seller;
+ $bankName=trim((string)($account['bank_name'] ?? '')); $bankNo=trim((string)($account['bank_account'] ?? ''));
+ $paidCents=$billing->paid($booking['id']); $billCents=$billing->cents($billTotal);
+ $depositCents=$invoice['deposit_enabled'] ? $billing->cents($invoice['deposit_amount']) : 0;
+}
 ?>
 <section class="container billing-page invoice-page">
  <div class="actions invoice-toolbar no-print">
@@ -62,18 +80,37 @@ $company=trim($settings['company_name'] ?? '') ?: (($seller['company_name'] ?? '
    </tbody>
    <tfoot class="invoice-summary">
     <tr class="invoice-grand-total"><th scope="row" colspan="3">ยอดรวมทั้งสิ้น<small>ยอดรวมของการจอง</small></th><td>฿<?= money($billTotal) ?></td></tr>
-    <?php if ($payment): ?><tr class="receipt-total"><th scope="row" colspan="3">รับชำระครั้งนี้</th><td>฿<?= money($receipt['amount']) ?></td></tr><?php endif ?>
+    <?php if ($payment): ?><tr class="receipt-total"><th scope="row" colspan="3">รับชำระครั้งนี้</th><td>฿<?= money($receipt['amount']) ?></td></tr><?php elseif ($paidCents>0): ?><tr><th scope="row" colspan="3">ชำระแล้ว</th><td>฿<?= money($paidCents/100) ?></td></tr><tr class="receipt-total"><th scope="row" colspan="3">ยอดคงเหลือ</th><td>฿<?= money(max(0,$billCents-$paidCents)/100) ?></td></tr><?php endif ?>
    </tfoot>
   </table>
   <?php if ($payment): ?>
    <section class="invoice-payment-note"><h2 class="invoice-label">รายละเอียดการรับชำระ</h2><p>ช่องทาง: <?= $receipt['channel']==='bank' ? 'บัญชีธนาคาร' : 'PromptPay / QR' ?> · โอนเมื่อ <?= e($receipt['transferred_at']) ?></p></section>
+   <?php load_view('partials/document_sign',['sign_stamp'=>$stamp,'sign_left'=>['ผู้รับเงิน',$issuerName ?: $company,$issuerName ? $company : '',$issuedOn],'sign_right'=>$signRight]); ?>
    <footer class="invoice-footer"><p>ออกเอกสารอัตโนมัติหลังทีมงานตรวจสอบและยืนยันรับเงิน</p><span><?= e($company) ?> · RECEIPT</span></footer>
   <?php else: ?>
    <section class="invoice-payment-note">
     <h2 class="invoice-label">กำหนดและเงื่อนไขการชำระเงิน</h2>
-    <p class="invoice-due">กำหนดชำระครั้งแรก <strong><?= e($invoice['payment_due_at']) ?></strong></p>
-    <?php if ($invoice['deposit_enabled'] && $invoice['deposit_amount']>0): ?><p>มัดจำ <b>฿<?= money($invoice['deposit_amount']) ?></b> เมื่อเหลืออย่างน้อย <?= (int)$invoice['deposit_cutoff_days'] ?> วันก่อนเดินทาง ส่วนที่เหลือชำระภายใน <b><?= e($invoice['balance_due_at']) ?></b> หากไม่เข้าเงื่อนไขให้ชำระเต็มจำนวน</p><?php endif ?>
+    <?php if ($depositCents>0): ?>
+     <p class="invoice-due">มัดจำ <b>฿<?= money($depositCents/100) ?></b> ชำระภายใน <strong><?= e(due_label($invoice['payment_due_at'])) ?></strong></p>
+     <p class="invoice-due">ส่วนที่เหลือ <b>฿<?= money(max(0,$billCents-$depositCents)/100) ?></b> ชำระภายใน <strong><?= e(due_label($invoice['balance_due_at'])) ?></strong></p>
+     <?php if ((int)$invoice['deposit_cutoff_days']>0): ?><p>ชำระมัดจำได้เมื่อเหลืออย่างน้อย <?= (int)$invoice['deposit_cutoff_days'] ?> วันก่อนเดินทาง หากไม่เข้าเงื่อนไขให้ชำระเต็มจำนวน</p><?php endif ?>
+    <?php else: ?>
+     <p class="invoice-due">ชำระเต็มจำนวน <b>฿<?= money($billCents/100) ?></b> ภายใน <strong><?= e(due_label($invoice['payment_due_at'])) ?></strong></p>
+    <?php endif ?>
    </section>
+   <?php if (($bankName!=='' && $bankNo!=='') || !empty($account['promptpay_number']) || !empty($account['payment_qr'])): ?>
+   <section class="invoice-bank">
+    <div>
+     <h2 class="invoice-label">ช่องทางชำระเงิน</h2>
+     <?php if ($bankName!=='' && $bankNo!==''): ?><p>ธนาคาร <b><?= e($bankName) ?></b></p><p>เลขที่บัญชี <b class="invoice-bank-no"><?= e($bankNo) ?></b></p><?php endif ?>
+     <?php if (!empty($account['bank_holder'])): ?><p>ชื่อบัญชี <b><?= e($account['bank_holder']) ?></b></p><?php endif ?>
+     <?php if (!empty($account['promptpay_number'])): ?><p>PromptPay <b><?= e($account['promptpay_number']) ?></b></p><?php endif ?>
+     <p class="fineprint">โอนแล้วกรุณาแจ้งสลิปในหน้ารายละเอียดการจอง พร้อมเลขที่การจอง <?= e($b['reference']) ?></p>
+    </div>
+    <?php if (!empty($account['payment_qr'])): ?><img src="<?= e(base_url().$account['payment_qr']) ?>" alt="QR สำหรับชำระเงิน"><?php endif ?>
+   </section>
+   <?php endif ?>
+   <?php load_view('partials/document_sign',['sign_stamp'=>$stamp,'sign_left'=>['ผู้ออกใบแจ้งหนี้',$issuerName ?: $company,$issuerName ? $company : '',$issuedOn],'sign_right'=>$signRight]); ?>
    <footer class="invoice-footer"><p>ใบแจ้งหนี้ไม่ใช่หลักฐานการรับชำระเงิน<br>ตรวจยอดที่ชำระแล้วได้ในหน้ารายละเอียดการจอง</p><span><?= e($company) ?> · INVOICE</span></footer>
   <?php endif ?>
  </article>

@@ -153,11 +153,156 @@ class BillingRepository
         return ! empty($a['bank_holder']) && ((! empty($a['bank_name']) && ! empty($a['bank_account'])) || ! empty($a['promptpay_number']) || ! empty($a['payment_qr']));
     }
 
-    // Called within the existing booking transaction, after tour/departure/booking locks.
-    public function issue($b, $hours = 24)
+    /**
+     * Payment terms an admin sets for one booking instead of the program's deposit rules, read from the form in
+     * admin/payment_terms_fields. Returns null for "use the program's rules" and on error (with $error set).
+     * pay_mode=deposit: deposit_amount, deposit_due, balance_due; pay_mode=full: full_due. Times come as 'Y-m-d\TH:i'.
+     */
+    public function posted_terms(array $post, &$error = null)
+    {
+        $error = null;
+        $mode = $post['pay_mode'] ?? 'program';
+        if ($mode === 'program' || $mode === '' || $mode === null) {
+            return null;
+        }
+        if (! in_array($mode, ['deposit', 'full'], true)) {
+            $error = 'รูปแบบการชำระเงินไม่ถูกต้อง';
+
+            return null;
+        }
+        $time = function ($key) use ($post) {
+            $v = $post[$key] ?? '';
+            $t = is_string($v) ? DateTime::createFromFormat('!Y-m-d\TH:i', $v) : false;
+
+            return $t && $t->format('Y-m-d\TH:i') === $v ? $t->format('Y-m-d H:i:00') : null;
+        };
+        $now = date('Y-m-d H:i:s');
+        if ($mode === 'full') {
+            $due = $time('full_due');
+            if (! $due || $due <= $now) {
+                $error = 'ระบุวันเวลาที่ต้องชำระเต็มจำนวน และต้องเป็นเวลาหลังจากตอนนี้';
+
+                return null;
+            }
+
+            return ['mode' => 'full', 'due' => $due];
+        }
+        $amount = $post['deposit_amount'] ?? '';
+        $amount = is_string($amount) ? str_replace(',', '', trim($amount)) : '';
+        if (! preg_match('/^\d{1,10}(\.\d{1,2})?$/D', $amount) || $this->cents($amount) <= 0) {
+            $error = 'ระบุยอดมัดจำเป็นตัวเลขมากกว่า 0';
+
+            return null;
+        }
+        $depositDue = $time('deposit_due');
+        $balanceDue = $time('balance_due');
+        if (! $depositDue || $depositDue <= $now) {
+            $error = 'ระบุวันเวลาชำระมัดจำ และต้องเป็นเวลาหลังจากตอนนี้';
+
+            return null;
+        }
+        if (! $balanceDue || $balanceDue < $depositDue) {
+            $error = 'ระบุวันเวลาชำระส่วนที่เหลือ และต้องไม่ก่อนกำหนดชำระมัดจำ';
+
+            return null;
+        }
+
+        return ['mode' => 'deposit', 'amount' => $this->cents($amount), 'deposit_due' => $depositDue, 'balance_due' => $balanceDue];
+    }
+
+    /** Invoice columns for admin-set terms, checked against this booking's bill; a string when they do not fit. */
+    private function terms_data($b, array $terms, $billCents)
+    {
+        $last = $b['start_date'].' 23:59:59';
+        if ($terms['mode'] === 'full') {
+            if ($terms['due'] > $last) {
+                return 'กำหนดชำระต้องไม่เกินวันเดินทาง ('.thai_date($b['start_date']).')';
+            }
+
+            return ['deposit_enabled' => 0, 'deposit_amount' => '0.00', 'deposit_cutoff_days' => 0, 'payment_due_at' => $terms['due'], 'balance_due_at' => $terms['due']];
+        }
+        if ($terms['amount'] >= $billCents) {
+            return 'ยอดมัดจำต้องน้อยกว่ายอดรวม ฿'.money($billCents / 100).' ถ้าจะเก็บครบในครั้งเดียวให้เลือก "ชำระเต็มจำนวน"';
+        }
+        if ($terms['balance_due'] > $last) {
+            return 'กำหนดชำระส่วนที่เหลือต้องไม่เกินวันเดินทาง ('.thai_date($b['start_date']).')';
+        }
+
+        // deposit_cutoff_days 0: the dates the admin chose are the only limits on paying the deposit.
+        return ['deposit_enabled' => 1, 'deposit_amount' => $this->decimal($terms['amount']), 'deposit_cutoff_days' => 0, 'payment_due_at' => $terms['deposit_due'], 'balance_due_at' => $terms['balance_due']];
+    }
+
+    private function terms_label(array $data, $billCents)
+    {
+        if (! $data['deposit_enabled']) {
+            return 'ชำระเต็มจำนวน ฿'.money($billCents / 100).' ภายใน '.$data['payment_due_at'];
+        }
+        $deposit = $this->cents($data['deposit_amount']);
+
+        return 'มัดจำ ฿'.money($deposit / 100).' ภายใน '.$data['payment_due_at'].' · ส่วนที่เหลือ ฿'.money(($billCents - $deposit) / 100).' ภายใน '.$data['balance_due_at'];
+    }
+
+    /** Staff who can be named as the sales person on a booking invoice. */
+    public function sales_people()
+    {
+        return DB::table('admins')->where('is_active', 1)->orderBy('name')->get(['id', 'name'])->all();
+    }
+
+    /** Names another staff member as the sales person printed on the booking's invoice. */
+    public function set_sales($id, $adminId)
+    {
+        $b = $this->lock($id);
+        $invoice = $b ? $this->invoice($id) : null;
+        if (! $invoice) {
+            return $this->fail('ยังไม่ได้ออกใบแจ้งหนี้');
+        }
+        $admin = DB::table('admins')->where('id', (int) $adminId)->where('is_active', 1)->first();
+        if (! $admin) {
+            return $this->fail('ไม่พบผู้ดูแลที่เลือก หรือบัญชีถูกระงับ');
+        }
+        $this->soft(fn () => DB::table('invoices')->where('id', $invoice['id'])->update(['issued_by' => $admin['id']]));
+        $this->event($id, 'เปลี่ยนเซลผู้ดูแลในใบแจ้งหนี้เป็น '.$admin['name'], session('admin_id') ?: null);
+
+        return $this->finish();
+    }
+
+    /** Replaces the payment terms of an issued invoice. Only before anything was paid or a payment was started. */
+    public function set_terms($id, array $terms)
+    {
+        $b = $this->lock($id);
+        if (! $b || $b['status'] !== 'confirmed' || $b['start_date'] < date('Y-m-d')) {
+            return $this->fail('ตั้งเงื่อนไขชำระได้เฉพาะการจองที่ยืนยันแล้วและยังไม่ถึงวันเดินทาง');
+        }
+        $s = $this->state($b);
+        if (! $s['invoice']) {
+            return $this->fail('ยังไม่ได้ออกใบแจ้งหนี้');
+        }
+        if ($s['paid'] > 0 || $s['active']) {
+            return $this->fail('ลูกค้าชำระแล้วหรือมีรายการชำระค้างอยู่ ใช้ "ปรับกำหนดชำระ" แทน');
+        }
+        $bill = $this->cents($s['invoice']['total_amount']);
+        $data = $this->terms_data($b, $terms, $bill);
+        if (is_string($data)) {
+            return $this->fail($data);
+        }
+        $snapshot = json_decode($s['invoice']['snapshot'], true) ?: [];
+        $snapshot['payment_terms'] = 'custom';
+        $data['snapshot'] = json_encode($snapshot, JSON_UNESCAPED_UNICODE);
+        $this->soft(fn () => DB::table('invoices')->where('id', $s['invoice']['id'])->update($data));
+        $this->soft(fn () => DB::table('payments')->where('booking_id', $id)->where('status', 'awaiting_upload')->update(['status' => 'expired']));
+        $this->event($id, 'ตั้งเงื่อนไขชำระ: '.$this->terms_label($data, $bill), session('admin_id') ?: null);
+
+        return $this->finish();
+    }
+
+    /**
+     * Called within the existing booking transaction, after tour/departure/booking locks.
+     * $terms (from posted_terms()) replaces the program's deposit rules. Returns an error string when they do not fit.
+     */
+    public function issue($b, $hours = 24, $terms = null)
     {
         if ($this->invoice($b['id'])) {
-            return;
+            return null;
         }
         $tour = DB::table('tours')->where('id', $b['tour_id'])->first();
         $dep = DB::table('departures')->where('id', $b['departure_id'])->first();
@@ -174,9 +319,22 @@ class BillingRepository
         $this->soft(fn () => DB::table('bookings')->where('id', $b['id'])->update(['access_token' => $token]));
         $deposit = min($this->cents($b['total_price']), $this->cents($tour['deposit_per_person'] ?? 0) * (int) $b['traveler_count']);
         $actor = session('admin_id') ?: null;
-        $invoice = ['booking_id' => $b['id'], 'reference' => 'INV-'.date('Ymd').'-'.str_pad($b['id'], 6, '0', STR_PAD_LEFT), 'snapshot' => json_encode(['booking' => $b, 'seller' => $this->account()], JSON_UNESCAPED_UNICODE), 'total_amount' => $this->decimal($this->bill_total($b)), 'deposit_amount' => $this->decimal($deposit), 'deposit_enabled' => ! empty($dep['deposit_enabled']) && $deposit > 0 ? 1 : 0, 'deposit_cutoff_days' => $dep['deposit_cutoff_days'] ?? 30, 'payment_due_at' => $due, 'balance_due_at' => $balance, 'issued_at' => $now, 'issued_by' => $actor];
+        $bill = $this->bill_total($b);
+        $snapshot = ['booking' => $b, 'seller' => $this->account()];
+        $invoice = ['booking_id' => $b['id'], 'reference' => 'INV-'.date('Ymd').'-'.str_pad($b['id'], 6, '0', STR_PAD_LEFT), 'total_amount' => $this->decimal($bill), 'deposit_amount' => $this->decimal($deposit), 'deposit_enabled' => ! empty($dep['deposit_enabled']) && $deposit > 0 ? 1 : 0, 'deposit_cutoff_days' => $dep['deposit_cutoff_days'] ?? 30, 'payment_due_at' => $due, 'balance_due_at' => $balance, 'issued_at' => $now, 'issued_by' => $actor];
+        if ($terms) {
+            $custom = $this->terms_data($b, $terms, $bill);
+            if (is_string($custom)) {
+                return $custom;
+            }
+            $invoice = $custom + $invoice;
+            $snapshot['payment_terms'] = 'custom';
+        }
+        $invoice['snapshot'] = json_encode($snapshot, JSON_UNESCAPED_UNICODE);
         $this->soft(fn () => DB::table('invoices')->insert($invoice));
-        $this->event($b['id'], 'ออกใบแจ้งหนี้และเปิดรับการชำระเงิน', $actor);
+        $this->event($b['id'], 'ออกใบแจ้งหนี้และเปิดรับการชำระเงิน'.($terms ? ' · '.$this->terms_label($invoice, $bill) : ''), $actor);
+
+        return null;
     }
 
     public function state($b)

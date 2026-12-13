@@ -47,3 +47,41 @@
  setOpen(false, false);
 })();
 document.querySelectorAll('select[data-autosubmit]').forEach(select => select.addEventListener('change', () => { if (select.value) select.form.submit(); }));
+
+// Payment terms on admin booking forms (admin/payment_terms_fields): show the inputs of the chosen mode,
+// the remaining amount after the deposit, and the whole block only while the form's status is "confirmed".
+(() => {
+ 'use strict';
+ document.querySelectorAll('[data-pay-terms]').forEach(box => {
+  const select = box.querySelector('[data-terms-select]');
+  const deposit = box.querySelector('[data-terms-deposit]');
+  const remaining = box.querySelector('[data-terms-remaining]');
+  const total = parseFloat(box.dataset.total || '');
+  const sync = () => {
+   box.querySelectorAll('[data-terms-mode]').forEach(el => {
+    const on = el.dataset.termsMode === select.value;
+    el.hidden = !on;
+    el.querySelectorAll('input').forEach(input => { input.disabled = !on; });
+   });
+   if (remaining) {
+    const paid = parseFloat((deposit.value || '').replace(/,/g, ''));
+    remaining.textContent = Number.isFinite(total) && paid > 0 && paid < total
+     ? '฿' + (total - paid).toLocaleString('th-TH', {maximumFractionDigits: 2}) : '—';
+   }
+  };
+  select.addEventListener('change', sync);
+  deposit?.addEventListener('input', sync);
+  sync();
+ });
+ document.querySelectorAll('[data-terms-when]').forEach(wrap => {
+  const status = wrap.closest('form')?.querySelector('select[name="status"]');
+  if (!status) return;
+  const sync = () => {
+   const on = status.value === wrap.dataset.termsWhen;
+   wrap.hidden = !on;
+   wrap.querySelector('[data-terms-select]').disabled = !on;
+  };
+  status.addEventListener('change', sync);
+  sync();
+ });
+})();

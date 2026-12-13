@@ -263,3 +263,15 @@ html:has(.trip-detail){scroll-padding-top:0}
 .trip-detail .private-rate-table .rate-level-row small{display:block;font-weight:400;margin-top:4px}
 #booking .booking-total.has-breakdown>.booking-addon-row:not([hidden]){display:flex}
 #booking .addon-option small{display:block;font-size:10px;line-height:1.35;color:var(--panel-muted)}
+/* Admin only: tick rate rows to copy them with the program (public/member.js). */
+.private-rate-table .rate-copy{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.private-rate-table .rate-copy input{width:16px;height:16px;margin:0;accent-color:#f5f5f3;cursor:pointer}
+.private-rate-table tr:has(.rate-copy input:checked) td{background:#ffffff0d}
+/* Admin only: tour shortcuts above the detail page (edit, print program PDF). */
+.admin-tour-bar{background:#13262b;color:#fff;font-size:13px}
+.admin-tour-bar .container{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
+.admin-tour-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-tour-actions a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid #4a6870;border-radius:8px;color:#fff}
+.admin-tour-actions a .material-icons{font-size:18px}
+.admin-tour-actions a.is-primary{background:#f2a541;border-color:#f2a541;color:#13262b;font-weight:600}
+@media print{.admin-tour-bar{display:none}}
