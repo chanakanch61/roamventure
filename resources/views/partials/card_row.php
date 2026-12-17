@@ -19,7 +19,7 @@
  <div class="row-tour-booking">
   <?php $rowWas=$item['min_price'] ? price_was($item['min_regular_price'] ?? null,$item['min_price']) : ''; ?>
   <div class="row-tour-price<?= $rowWas ? ' has-discount' : '' ?>"><span><?= $item['min_price'] ? 'ราคาเริ่มต้น / ท่าน' : 'รอบเดินทาง' ?></span><?php if ($rowWas): ?><span class="card-price-was"><?= $rowWas ?><span class="price-save">ประหยัด ฿<?= money($item['min_regular_price']-$item['min_price']) ?></span></span><?php endif ?><strong><?= $item['min_price'] ? '฿'.money($item['min_price']) : 'สอบถามทีมงาน' ?></strong><?php if ($itemLowest): ?><small><?= e($itemLowest['level']) ?> เมื่อไป <?= people_range($itemLowest['min'],$itemLowest['max']) ?> ท่าน</small><?php endif ?><small class="row-tour-flight"><?= e(flight_note($item)) ?></small></div>
-  <?php load_view('partials/card_periods',['item'=>$item]); ?>
+  <?php load_view('partials/card_periods',['item'=>$item,'copy_periods'=>true]); ?>
   <p class="fineprint"><?= $item['card_periods'] ? (private_period_mix($item['card_periods'])['anytime'] ? 'เดินทางได้ทุกวัน · เลือกวันเดินทางในหน้าโปรแกรม' : 'ราคาขึ้นอยู่กับรอบเดินทาง · เลือกพีเรียดเพื่อจอง') : 'ติดต่อทีมงานเพื่อสอบถามรอบใหม่' ?></p>
   <a class="btn full" href="<?= (base_url() . ('tours/'.rawurlencode($item['code']))) ?>" aria-label="ดูโปรแกรมและจอง <?= e($item['title']) ?>"><?= $itemPrivate ? 'เลือกวันและจำนวนคน' : 'ดูโปรแกรม / จองทัวร์' ?> <span><i class="material-icons" aria-hidden="true">north_east</i></span></a>
  </div>

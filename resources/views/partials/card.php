@@ -8,7 +8,7 @@
   <?php load_view('partials/card_airline',['item'=>$item]); ?>
   <p class="card-summary"><?= e($item['summary']) ?></p>
   <div class="card-services"><?php foreach (['hotel'=>'โรงแรม','transport'=>'รถส่วนตัว','guide'=>'ไกด์','photographer'=>'ช่างภาพ'] as $s=>$label): ?><?php if ($item[$s.'_status']==='included'): ?><span><i class="material-icons" aria-hidden="true">check</i> <?= $label ?><?= $s==='hotel' && !empty($item['hotel_stars']) && (int)$item['nights']>0 ? ' '.(int)$item['hotel_stars'].' ดาว' : '' ?></span><?php endif ?><?php endforeach ?><?php if (!empty($item['meal_count'])): ?><span><i class="material-icons" aria-hidden="true">check</i> อาหาร <?= (int)$item['meal_count'] ?> มื้อ</span><?php endif ?></div>
-  <?php load_view('partials/card_periods',['item'=>$item]); ?>
+  <?php load_view('partials/card_periods',['item'=>$item,'copy_periods'=>false]); ?>
   <?php $cardWas=$item['min_price'] ? price_was($item['min_regular_price'] ?? null,$item['min_price']) : ''; ?>
   <div class="card-bottom<?= $cardWas ? ' has-discount' : '' ?>"><div><small><?= $item['min_price'] ? 'ราคาเริ่มต้น / ท่าน' : 'รอบเดินทาง' ?></small><?php if ($cardWas): ?><span class="card-price-was"><?= $cardWas ?><span class="price-save">ประหยัด ฿<?= money($item['min_regular_price']-$item['min_price']) ?></span></span><?php endif ?><strong><?= $item['min_price'] ? '฿'.money($item['min_price']) : 'สอบถามทีมงาน' ?></strong></div>
   <a class="card-detail-link" href="<?= base_url().'tours/'.rawurlencode($item['code']) ?>" aria-label="ดูรายละเอียดโปรแกรม <?= e($item['title']) ?>">ดูรายละเอียดโปรแกรม <i class="material-icons" aria-hidden="true">arrow_forward</i></a>

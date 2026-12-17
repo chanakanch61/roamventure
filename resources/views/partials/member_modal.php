@@ -49,7 +49,7 @@ $modalPending=$modalCurrent ? null : $modalMembers->pending_signup();
 </dialog>
 <?php elseif ($modalCurrent['role']==='admin'): ?>
 <div class="copy-bar" data-copy-bar hidden role="region" aria-label="คัดลอกข้อมูลโปรแกรม">
- <span><i class="material-icons" aria-hidden="true">checklist</i>เลือกแล้ว <strong data-copy-count>0</strong> โปรแกรม</span>
+ <span><i class="material-icons" aria-hidden="true">checklist</i>เลือกแล้ว <strong data-copy-count>0</strong> โปรแกรม<span data-copy-periods></span></span>
  <button type="button" class="btn" data-copy-run data-url="<?= base_url().'account/copy-programs' ?>"><i class="material-icons" aria-hidden="true">content_copy</i>คัดลอก</button>
  <button type="button" class="copy-bar-clear" data-copy-clear>ล้าง</button>
  <span class="copy-bar-status" role="status" data-copy-status></span>

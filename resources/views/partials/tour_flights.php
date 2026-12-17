@@ -16,7 +16,7 @@
    <div class="flight-leg-type"><b><?= e(flight_leg_types()[$leg['leg_type']] ?? '') ?></b><?php if ($leg['day_number']): ?><small>วันที่ <?= (int)$leg['day_number'] ?></small><?php endif ?></div>
    <div class="flight-leg-airline"><?= airline_logo($leg['airline_logo'],$leg['airline_name'],$leg['airline_code'],'large') ?><span><b><?= e($leg['airline_name']) ?></b><small>เที่ยวบิน <?= e($leg['flight_number']) ?></small></span></div>
    <div class="flight-leg-time"><span><b><?= e($leg['depart_time']) ?></b><small><?= e($leg['from_airport']) ?></small></span><span class="flight-leg-line"><small><?= e(flight_duration($leg['duration_minutes'])) ?></small><i aria-hidden="true"></i></span><span><b><?= e($leg['arrive_time']) ?></b><small><?= e($leg['to_airport']) ?></small></span><?php if ($leg['arrive_next_day']): ?><span class="flight-next-day">+1 วัน</span><?php endif ?></div>
-   <?php if (!$flightsIncluded): ?><span class="flight-badge<?= $leg['included'] ? ' is-included' : '' ?>"><?= $leg['included'] ? 'รวมในราคาทัวร์' : 'แนะนำ · ซื้อเอง' ?></span><?php elseif (!$leg['included']): ?><span class="flight-badge">ไม่รวมในราคา</span><?php endif ?>
+   <?php if (!$flightsIncluded): ?><?php if ($leg['included']): ?><span class="flight-badge is-included">รวมในราคาทัวร์</span><?php endif ?><?php elseif (!$leg['included']): ?><span class="flight-badge">ไม่รวมในราคา</span><?php endif ?>
   </article>
  <?php endforeach ?></div><?php endforeach ?>
  <p class="trip-flights-none" data-flight-none hidden>รอบนี้ยังไม่ได้ระบุเที่ยวบิน ทีมงานจะแจ้งให้ทราบ</p>

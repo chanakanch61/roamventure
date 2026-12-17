@@ -1,0 +1,7 @@
+/* Larger type for public pages: most RoamVenture customers are seniors.
+   Every font-size below 40px in the public stylesheets is written as var(--fs-N,Npx).
+   Admin pages have no body.travel-experience, so they keep the original N px.
+   Tune a size here instead of in the individual stylesheets. */
+body.travel-experience{--fs-5_7:11px;--fs-6:11px;--fs-6_5:11px;--fs-7:11px;--fs-8:11px;--fs-9:12px;--fs-9_5:12px;--fs-9_6:12px;--fs-10:12px;--fs-10_5:13px;--fs-11:13px;--fs-11_5:14px;--fs-12:14px;--fs-12_5:15px;--fs-13:16px;--fs-14:17px;--fs-15:18px;--fs-16:19px;--fs-17:20px;--fs-18:21px;--fs-19:22px;--fs-20:23px;--fs-21:24px;--fs-22:25px;--fs-23:26px;--fs-24:27px;--fs-25:28px;--fs-26:29px;--fs-27:30px;--fs-28:31px;--fs-29:32px;--fs-30:33px;--fs-31:33px;--fs-32:34px;--fs-33:35px;--fs-34:36px;--fs-35:36px;--fs-36:37px;--fs-38:39px;--fs-39:39px}
+/* Four search chips at 17px wrap on phones: show them two by two instead. */
+@media(max-width:540px){body.travel-experience .search-types:not(.destination-search .search-types){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}body.travel-experience .search-type{white-space:nowrap}}

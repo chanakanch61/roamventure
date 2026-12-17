@@ -23,6 +23,8 @@ class MemberRepository
      * ~220px a chat bubble leaves on a 360px-wide screen, so it never wraps even with a larger font size.
      */
     private const COPY_DIVIDER = '------------------------------';
+    // Starts each service level line in copied private package prices.
+    private const LEVEL_PREFIX = 'แพ็กเกจ : ';
 
     /** Seconds a sign-up code stays valid. */
     private const CODE_TTL = 600;
@@ -376,14 +378,26 @@ class MemberRepository
         return '';
     }
 
-    /** Plain text for the selected published programs, in the order given, ready to paste into a chat. */
-    public function copy_text(array $ids, array $rates = []): string
+    /**
+     * Plain text for the selected published programs, in the order given, ready to paste into a chat. A program
+     * with private package prices ticked on the tour list ($rates: tour id => 'departure id:position') lists just
+     * those; otherwise one with periods ticked ($periods: tour id => departure ids) lists just those, with today's
+     * price and seats. When nothing ticked can still be booked it falls back to the summary.
+     */
+    public function copy_text(array $ids, array $periods = [], array $rates = []): string
     {
         $blocks = [];
         foreach ($this->published_cards($ids) as $tour) {
-            $picked = $this->picked_rates_text($tour, $rates[$tour['id']] ?? []);
-            if ($picked !== '') {
-                $blocks[] = $picked;
+            $rateBlock = isset($rates[$tour['id']]) ? $this->picked_rates_text($tour, $rates[$tour['id']]) : '';
+            if ($rateBlock !== '') {
+                $blocks[] = $rateBlock;
+
+                continue;
+            }
+            $copy = isset($periods[$tour['id']]) ? $this->periods_copy($tour, $tour['card_periods']) : [];
+            $picked = $copy ? array_intersect_key($copy['lines'], array_flip(array_map('intval', $periods[$tour['id']]))) : [];
+            if ($picked) {
+                $blocks[] = implode("\n", [$copy['head'], ...array_values($picked), $copy['link']]);
 
                 continue;
             }
@@ -398,6 +412,118 @@ class MemberRepository
 
         // Sized to stay on one line in a chat bubble on a narrow phone (see COPY_DIVIDER).
         return implode("\n".self::COPY_DIVIDER."\n", $blocks);
+    }
+
+    /**
+     * Picked private package prices of one listing() row, grouped by period: the heading, each service level (cheapest
+     * first, as on the card) with its picked group sizes, then the link. '' when none of the keys still exist.
+     */
+    private function picked_rates_text(array $tour, array $keys): string
+    {
+        $wanted = [];
+        foreach ($keys as $key) {
+            [$periodId, $position] = array_map('intval', explode(':', $key));
+            $wanted[$periodId][$position] = true;
+        }
+        $parts = [];
+        foreach ($tour['card_periods'] as $period) {
+            if (empty($wanted[$period['id']])) {
+                continue;
+            }
+            $levels = $picked = [];
+            foreach (json_decode($period['private_rates'] ?? '[]', true) ?: [] as $position => $rate) {
+                $levels[$rate['level']]['rates'][] = $rate;
+                if (isset($wanted[$period['id']][$position])) {
+                    $picked[$rate['level']][] = $rate;
+                }
+            }
+            if (! $picked) {
+                continue;
+            }
+            uksort($picked, fn ($a, $b) => min(array_column($levels[$a]['rates'], 'price')) <=> min(array_column($levels[$b]['rates'], 'price')));
+            $lines = [$this->private_rate_head($tour, $period)];
+            foreach ($picked as $level => $list) {
+                usort($list, fn ($a, $b) => $a['min'] <=> $b['min']);
+                $lines[] = self::LEVEL_PREFIX.$level;
+                foreach ($list as $rate) {
+                    $lines[] = $this->private_rate_line($rate);
+                }
+            }
+            $parts[] = implode("\n", $lines);
+        }
+
+        return $parts ? implode("\n", $parts)."\n".base_url().'tours/'.rawurlencode($tour['code']) : '';
+    }
+
+    // Heading of a picked_rates_text() period. The picked prices are listed, so there is no starting price line.
+    private function private_rate_head(array $tour, array $period): string
+    {
+        return implode("\n", [
+            'รหัส '.$tour['code'].' '.$tour['title'],
+            (\App\Support\PrivatePackage::anytime($period) ? 'เดินทางได้ทุกวัน' : 'ช่วงเดินทาง: '.thai_date($period['start_date']).' – '.thai_date($period['end_date'])).' · กรุ๊ปส่วนตัว ราคาตามจำนวนผู้เดินทาง',
+        ]);
+    }
+
+    // "2-3 ท่าน ราคา 9,500 บาท/ท่าน"
+    private function private_rate_line(array $rate): string
+    {
+        $size = (int) $rate['min'] === (int) $rate['max'] ? (int) $rate['min'] : (int) $rate['min'].'-'.(int) $rate['max'];
+
+        return $size.' ท่าน '.$this->price_text($rate['price'], $rate['regular'] ?? null);
+    }
+
+    // "ราคา 8,900 บาท/ท่าน", or with a discount "ราคาปกติ 9,500 บาท / 💥ลดเหลือ 8,550 บาท/ท่าน".
+    private function price_text($price, $regular, string $label = 'ราคา'): string
+    {
+        return $regular !== null && (float) $regular > (float) $price + 0.004
+            ? 'ราคาปกติ '.money($regular).' บาท / 💥ลดเหลือ '.money($price).' บาท/ท่าน'
+            : $label.' '.money($price).' บาท/ท่าน';
+    }
+
+    /**
+     * Chat text parts for picked periods (copy_text joins 'head', the picked 'lines', keyed by period id, and 'link');
+     * the tour list and program page also tick only the periods that have a line. A line has the price per person, and the seats left on
+     * scheduled tours. Full rounds are left out; [] when nothing can be booked.
+     */
+    public function periods_copy(array $tour, array $periods): array
+    {
+        $private = $tour['program_type'] === 'private';
+        $lines = [];
+        foreach ($periods as $period) {
+            if (! $private && (int) $period['seats_available'] < 1) {
+                continue;
+            }
+            $lines[(int) $period['id']] = $this->period_range($period).' '.$this->price_text($period['price_per_person'], $period['regular_price'] ?? null, $private ? 'ราคาเริ่มต้น' : 'ราคา')
+                .($private ? '' : ' ว่าง '.(int) $period['seats_available'].' ที่นั่ง');
+        }
+        if (! $lines) {
+            return [];
+        }
+
+        return [
+            'head' => implode("\n", [
+                'รหัส '.$tour['code'].' '.$tour['title'],
+                $private ? 'ช่วงเดินทาง · กรุ๊ปส่วนตัว ราคาตามจำนวนผู้เดินทาง' : 'พีเรียดเดินทาง',
+            ]),
+            'lines' => $lines,
+            'link' => base_url().'tours/'.rawurlencode($tour['code']),
+        ];
+    }
+
+    // Same wording as the period chips (partials/card_period_row).
+    private function period_range(array $period): string
+    {
+        if (\App\Support\PrivatePackage::anytime($period)) {
+            return 'เดินทางได้ทุกวัน';
+        }
+        $end = thai_date($period['end_date']);
+        if ($period['start_date'] === $period['end_date']) {
+            return $end;
+        }
+
+        return substr($period['start_date'], 0, 7) === substr($period['end_date'], 0, 7)
+            ? (int) substr($period['start_date'], 8).'-'.$end
+            : thai_date($period['start_date']).' - '.$end;
     }
 
     // Members list for /admin/members.
@@ -501,47 +627,6 @@ class MemberRepository
         return array_values(array_filter(array_map(fn ($id) => $byId[$id] ?? null, $ids)));
     }
 
-    /**
-     * A private program with rate rows picked on its price table: the period, then each package and its
-     * picked group sizes at today's selling price. Empty when none of the keys match a live rate.
-     */
-    private function picked_rates_text($tour, array $keys): string
-    {
-        if ($tour['program_type'] !== 'private' || ! $keys) {
-            return '';
-        }
-        $wanted = array_flip($keys);
-        $sections = [];
-        foreach ($tour['card_periods'] ?? [] as $period) {
-            $levels = [];
-            foreach (json_decode($period['private_rates'] ?? '[]', true) ?: [] as $rate) {
-                $key = $period['id'].'|'.(int) $rate['min'].'|'.(int) $rate['max'].'|'.$rate['level'];
-                if (isset($wanted[$key])) {
-                    $levels[$rate['level']][] = $rate;
-                }
-            }
-            if (! $levels) {
-                continue;
-            }
-            $when = PrivatePackage::anytime($period) ? 'เดินทางได้ทุกวัน' : 'ช่วงเดินทาง '.thai_date($period['start_date']).' – '.thai_date($period['end_date']);
-            $lines = [$when.' · กรุ๊ปส่วนตัว ราคาตามจำนวนผู้เดินทาง'];
-            foreach ($levels as $level => $levelRates) {
-                usort($levelRates, fn ($a, $b) => $a['min'] <=> $b['min']);
-                $lines[] = 'แพ็กเกจ : '.$level;
-                foreach ($levelRates as $rate) {
-                    $people = (int) $rate['min'] === (int) $rate['max'] ? (int) $rate['min'] : (int) $rate['min'].'-'.(int) $rate['max'];
-                    $lines[] = $people.' ท่าน ราคา '.money($rate['price']).' บาท/ท่าน';
-                }
-            }
-            $sections[] = implode("\n", $lines);
-        }
-        if (! $sections) {
-            return '';
-        }
-
-        return implode("\n", ['รหัส '.$tour['code'].' '.$tour['title'], implode("\n\n", $sections), base_url().'tours/'.rawurlencode($tour['code'])]);
-    }
-
     private function period_text($tour): string
     {
         $periods = $tour['card_periods'] ?? [];
@@ -551,7 +636,7 @@ class MemberRepository
         if ($tour['program_type'] === 'private') {
             $mix = private_period_mix($periods);
             if ($mix['anytime']) {
-                return 'เดินทางได้ทุกวัน · กรุ๊ปส่วนตัว ราคาตามจำนวนคน';
+                return 'เดินทางได้ทุกวัน · กรุ๊ปส่วนตัว ราคาตามจำนวนผู้เดินทาง';
             }
             $ranges = array_map(fn ($p) => thai_date($p['start_date']).' – '.thai_date($p['end_date']), array_slice($periods, 0, 3));
 

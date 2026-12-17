@@ -94,7 +94,17 @@
   const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
   if (!visible) return;
   links.forEach(link => { if (link.hash === `#${visible.target.id}`) link.setAttribute('aria-current','location'); else link.removeAttribute('aria-current'); });
+  followActiveTab();
  }, {rootMargin:'-25% 0px -50% 0px'});
+ // On phones and tablets the tab strip is wider than the screen: slide it so the current tab stays in view.
+ const tabStrip = root.querySelector('.trip-nav > .container');
+ function followActiveTab() {
+  const active = tabStrip?.querySelector('a[aria-current]');
+  if (!active || tabStrip.scrollWidth <= tabStrip.clientWidth + 1) return;
+  const strip = tabStrip.getBoundingClientRect(), tab = active.getBoundingClientRect();
+  const left = tabStrip.scrollLeft + (tab.left + tab.width / 2) - (strip.left + strip.width / 2);
+  tabStrip.scrollTo({left: Math.max(0, left), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+ }
  sections.forEach(section => observer.observe(section));
  const slider = root.querySelector('.related-slider');
  if (slider) {

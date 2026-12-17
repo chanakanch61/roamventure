@@ -67,6 +67,7 @@
 <?php if (app(\App\Support\SiteGate::class)->enabled()): ?><link rel="stylesheet" href="<?= base_url().'public/site-access.css?v='.filemtime(base_path()."/".'public/site-access.css') ?>"><?php endif ?>
 <?php if (!$admin_layout): ?>
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+<link rel="stylesheet" href="<?= base_url().'public/senior-type.css?v='.filemtime(base_path()."/".'public/senior-type.css') ?>">
 <link rel="stylesheet" href="<?= base_url().'public/member.css?v='.filemtime(base_path()."/".'public/member.css') ?>">
 <script src="<?= base_url().'public/member.js?v='.filemtime(base_path()."/".'public/member.js') ?>" defer></script>
 <link rel="stylesheet" href="<?= base_url().'public/travel-experience.css?v='.filemtime(base_path()."/".'public/travel-experience.css') ?>">

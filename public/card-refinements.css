@@ -7,33 +7,33 @@
 #featured .card-summary{min-height:3.4em}
 #featured .card-services{min-height:28px}
 #featured .card-bottom{margin-top:auto}
-.card-detail-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;margin-top:18px;padding:13px 18px;border:1px solid #222;border-radius:8px;background:#222;color:#fff;font-size:14px;font-weight:600;transition:background .2s,box-shadow .2s}
+.card-detail-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;margin-top:18px;padding:13px 18px;border:1px solid #222;border-radius:8px;background:#222;color:#fff;font-size:var(--fs-14,14px);font-weight:600;transition:background .2s,box-shadow .2s}
 .public-dark .card-detail-link{background:#f5f5f3;border-color:#f5f5f3;color:#111}
 .card-detail-link:hover{background:#444;box-shadow:0 4px 16px #0002}
 .public-dark .card-detail-link:hover{background:#d9d9d5;border-color:#d9d9d5}
 .card-detail-link:focus-visible{outline:3px solid #999;outline-offset:4px}
 .tour-card:not(.tour-card-row) .card-bottom{gap:12px}
 .tour-card:not(.tour-card-row) .card-bottom>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.tour-card:not(.tour-card-row) .card-bottom>.card-detail-link{width:auto;max-width:60%;margin-top:0;margin-left:auto;gap:6px;padding:10px 12px;font-size:12px}
+.tour-card:not(.tour-card-row) .card-bottom>.card-detail-link{width:auto;max-width:60%;margin-top:0;margin-left:auto;gap:6px;padding:10px 12px;font-size:var(--fs-12,12px)}
 .tour-card:not(.tour-card-row) .card-bottom>.card-detail-link .material-icons{flex-shrink:0}
 @media(max-width:540px){#featured .card-body h3,#featured .card-summary{min-height:0}}
 
 /* All available periods stay visible, with one link per departure. */
 .tour-card .card-period-bubbles{border:0;border-radius:0;background:transparent;margin:4px 0 20px;overflow:visible}
-.tour-card .card-period-bubbles .card-periods-heading{background:transparent;padding:0 0 12px;color:var(--ink);font-size:12px;align-items:center}
+.tour-card .card-period-bubbles .card-periods-heading{background:transparent;padding:0 0 12px;color:var(--ink);font-size:var(--fs-12,12px);align-items:center}
 .card-period-bubbles .card-periods-heading>span:first-child{display:flex;align-items:center;gap:7px}
-.card-period-bubbles .card-periods-heading>span:last-child{font-size:10px;font-weight:500;color:var(--muted)}
+.card-period-bubbles .card-periods-heading>span:last-child{font-size:var(--fs-10,10px);font-weight:500;color:var(--muted)}
 .card-period-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tour-card .card-period-bubbles .card-period-row{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;min-height:66px;padding:10px 12px;border:1px solid #d8d8d8;border-radius:14px;background:#f7f7f7;color:#222;transition:background .2s,border-color .2s}
-.card-period-bubbles .card-period-date{font-size:11px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
-.card-period-availability{display:flex;align-items:center;gap:5px;font-size:10px;line-height:1.5;color:#666}
-body .card-period-availability .material-icons{font-size:15px}
-body .card-periods-heading .material-icons{font-size:18px}
+.card-period-bubbles .card-period-date{font-size:var(--fs-11,11px);font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+.card-period-availability{display:flex;align-items:center;gap:5px;font-size:var(--fs-10,10px);line-height:1.5;color:#666}
+body .card-period-availability .material-icons{font-size:var(--fs-15,15px)}
+body .card-periods-heading .material-icons{font-size:var(--fs-18,18px)}
 .tour-card .card-period-bubbles .card-period-row.is-anytime{grid-column:1/-1}
 .tour-card .card-period-bubbles .card-period-row:hover{background:#eaeaea;border-color:#888}
 .tour-card .card-period-bubbles .card-period-row:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .tour-card .card-period-bubbles .card-period-row.is-full{border-style:dashed;background:transparent;color:#777}
-.tour-card .card-period-bubbles .card-period-hint{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:10px;color:var(--muted)}
+.tour-card .card-period-bubbles .card-period-hint{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:var(--fs-10,10px);color:var(--muted)}
 .tour-card .card-period-bubbles .card-periods-empty{border:1px dashed var(--line);border-radius:12px;padding:14px 12px;color:var(--muted)}
 .public-dark .tour-card .card-period-bubbles .card-period-row{background:#202020;border-color:#3c3c3c;color:#eee}
 .public-dark .card-period-availability{color:#b8b8b8}
@@ -46,9 +46,9 @@ body .card-periods-heading .material-icons{font-size:18px}
 .airline-logo{display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:content-box;width:84px;height:28px;padding:3px 6px;border-radius:7px;background:#fff;color:#121212}
 .airline-logo img{display:block;width:100%;height:100%;max-height:none;margin:0;border-radius:0;object-fit:contain}
 .airline-logo-large{width:108px;height:36px;padding:4px 7px;border-radius:8px}
-.airline-logo-text{font-size:12px;font-weight:700;line-height:1.2;text-align:center;overflow:hidden}
-.card-airline{display:flex;align-items:center;gap:10px;min-height:46px;margin:0 0 12px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.45}
-.card-airline.is-plain .material-icons{flex:none;font-size:18px}
+.airline-logo-text{font-size:var(--fs-12,12px);font-weight:700;line-height:1.2;text-align:center;overflow:hidden}
+.card-airline{display:flex;align-items:center;gap:10px;min-height:46px;margin:0 0 12px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;font-size:var(--fs-13,13px);line-height:1.45}
+.card-airline.is-plain .material-icons{flex:none;font-size:var(--fs-18,18px)}
 .card-airline-text{min-width:0;overflow-wrap:anywhere}
 .public-dark .card-airline{border-color:#333}
 .public-dark .card-airline-text{color:#ccc}
@@ -60,29 +60,29 @@ body .card-periods-heading .material-icons{font-size:18px}
 .price-was{color:#767676;font-weight:500;text-decoration-thickness:1.5px;white-space:nowrap}
 .public-dark .price-was{color:#a3a3a3}
 .price-was-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.discount-pill{display:inline-block;padding:2px 7px;border-radius:999px;background:var(--discount);color:#fff;font-size:10px;font-weight:800;line-height:1.4;letter-spacing:.2px;vertical-align:middle}
-.card-discount{position:absolute;right:0;top:18px;z-index:1;display:flex;flex-direction:column;align-items:flex-end;padding:7px 14px 8px 16px;background:var(--discount);color:#fff;font-size:26px;font-weight:800;line-height:1;letter-spacing:-1px}
-.card-discount small{font-size:9px;font-weight:700;letter-spacing:.4px;margin-bottom:3px}
-.card-price-was{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px;font-size:13px;line-height:1.3}
-.price-save{padding:2px 6px;border-radius:3px;background:var(--discount-soft);color:var(--discount-text);font-size:10px;font-weight:700;white-space:nowrap}
+.discount-pill{display:inline-block;padding:2px 7px;border-radius:999px;background:var(--discount);color:#fff;font-size:var(--fs-10,10px);font-weight:800;line-height:1.4;letter-spacing:.2px;vertical-align:middle}
+.card-discount{position:absolute;right:0;top:18px;z-index:1;display:flex;flex-direction:column;align-items:flex-end;padding:7px 14px 8px 16px;background:var(--discount);color:#fff;font-size:var(--fs-26,26px);font-weight:800;line-height:1;letter-spacing:-1px}
+.card-discount small{font-size:var(--fs-9,9px);font-weight:700;letter-spacing:.4px;margin-bottom:3px}
+.card-price-was{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:2px;font-size:var(--fs-13,13px);line-height:1.3}
+.price-save{padding:2px 6px;border-radius:3px;background:var(--discount-soft);color:var(--discount-text);font-size:var(--fs-10,10px);font-weight:700;white-space:nowrap}
 .card-bottom.has-discount strong,.row-tour-price.has-discount>strong{color:var(--discount-text)}
-.row-tour-price>.card-price-was{display:flex;font-size:14px;color:inherit}
+.row-tour-price>.card-price-was{display:flex;font-size:var(--fs-14,14px);color:inherit}
 .card-period-row{position:relative}
-.card-period-discount{position:absolute;top:-8px;right:10px;padding:1px 7px;border-radius:999px;background:var(--discount);color:#fff;font-size:10px;font-weight:800;line-height:1.5;white-space:nowrap;box-shadow:0 0 0 2px var(--discount-ring,#fff)}
+.card-period-discount{position:absolute;top:-8px;right:10px;padding:1px 7px;border-radius:999px;background:var(--discount);color:#fff;font-size:var(--fs-10,10px);font-weight:800;line-height:1.5;white-space:nowrap;box-shadow:0 0 0 2px var(--discount-ring,#fff)}
 .public-dark .card-period-discount{--discount-ring:#111}
 .card-period-chips:has(.card-period-discount){padding-top:8px}
-.departure-price .price-was{display:block;font-size:11px;line-height:1.3}
+.departure-price .price-was{display:block;font-size:var(--fs-11,11px);line-height:1.3}
 .departure-price .discount-pill{margin-right:6px}
 .departure-price b{white-space:nowrap}
-.departure-price small{display:block;font-size:10px;color:#767676}
+.departure-price small{display:block;font-size:var(--fs-10,10px);color:#767676}
 .panel h3 .discount-pill{margin-left:6px}
-.discount-note{color:var(--discount-text);font-size:12px;font-weight:600}
-.rate-grid b .price-was{display:block;font-size:11px;line-height:1.3}
-.rv-board-price .price-was{display:block;font-size:11px;letter-spacing:0;line-height:1.2}
-#booking .trip-booking-intro [data-live-was] .price-was{font-size:14px;margin-right:2px}
+.discount-note{color:var(--discount-text);font-size:var(--fs-12,12px);font-weight:600}
+.rate-grid b .price-was{display:block;font-size:var(--fs-11,11px);line-height:1.3}
+.rv-board-price .price-was{display:block;font-size:var(--fs-11,11px);letter-spacing:0;line-height:1.2}
+#booking .trip-booking-intro [data-live-was] .price-was{font-size:var(--fs-14,14px);margin-right:2px}
 #booking .trip-booking-intro small.booking-discount-note{margin-top:4px;color:var(--discount-text);font-weight:700}
 .trip-mobile-price{display:flex;align-items:baseline;gap:6px}
-.trip-mobile-price .price-was{font-size:11px}
+.trip-mobile-price .price-was{font-size:var(--fs-11,11px)}
 .booking-total .booking-discount-row{color:var(--discount-text);font-weight:700}
 .booking-total .booking-discount-row[hidden]{display:none}
 #booking .booking-total.has-breakdown>.booking-discount-row:not([hidden]){display:flex}

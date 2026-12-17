@@ -411,6 +411,12 @@ if (departures) {
   if (dep) lines.push('วันเดินทาง: ' + thaiDate.format(utcDate(dep.start_date)) + ' – ' + thaiDate.format(utcDate(dep.end_date)));
   if (validCount) lines.push('ผู้เดินทาง: ' + count + ' ท่าน');
   if (dep && privateDate) lines.push('ระดับบริการ: ' + privateLevel.value);
+  // Per person, with the regular price first when discounted (same wording as the admin copy text).
+  if (dep) {
+   const amount = n => Number(n).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' บาท';
+   const regular = regularPrice(dep), price = Number(dep.price_per_person);
+   lines.push('ราคาต่อท่าน: ' + (regular > price ? 'ราคาปกติ ' + amount(regular) + ' / 💥ลดเหลือ ' + amount(price) : amount(price)));
+  }
   if (dep && validRoom && hasRooms) lines.push('ห้องพัก: ' + rooms.filter(r => Number(r.input.value) > 0).map(r => roomNames[r.type] + ' × ' + r.input.value).join(', '));
   if (dep && addonNames.length) lines.push('บริการเสริม: ' + addonNames.join(', '));
   if (dep && validCount && validRoom) lines.push('ยอดรวม: ' + total + ' (ทีมงานยืนยันอีกครั้ง)');

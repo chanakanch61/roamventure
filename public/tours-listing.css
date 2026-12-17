@@ -1,5 +1,5 @@
 /* Shared tour and destination listings. */
-.listing-breadcrumb{flex-wrap:wrap;align-items:center;gap:8px 12px;color:#ccc;line-height:1.8;margin-bottom:24px;font-size:12px;overflow-wrap:anywhere}
+.listing-breadcrumb{flex-wrap:wrap;align-items:center;gap:8px 12px;color:#ccc;line-height:1.8;margin-bottom:24px;font-size:var(--fs-12,12px);overflow-wrap:anywhere}
 .listing-breadcrumb a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .listing-breadcrumb [aria-current=page]{color:#fff}
 .hero-picture .destination-cover{height:100%;max-height:none;margin:0;border-radius:0}
@@ -8,19 +8,19 @@
 .public-dark .tours-listing .small-heading{font-size:clamp(20px,2vw,28px);letter-spacing:-.5px}
 .tours-listing .section-head .text-link{display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .destination-tabs{gap:10px;margin:0 0 32px;padding:4px 3px 12px;max-width:100%}
-.public-dark .destination-tabs a{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:44px;padding:10px 18px;border:1px solid #444;border-radius:999px;background:#181818;color:#ccc;font-size:13px;line-height:1.6;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.public-dark .destination-tabs a{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:44px;padding:10px 18px;border:1px solid #444;border-radius:999px;background:#181818;color:#ccc;font-size:var(--fs-13,13px);line-height:1.6;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
 .public-dark .destination-tabs a:hover{background:#292929;border-color:#888;color:#fff}
 .public-dark .destination-tabs a.active{background:#f5f5f3;border-color:#f5f5f3;color:#121212;font-weight:600}
 .destination-tabs img{width:22px;height:16px;object-fit:contain;border-radius:2px}
 .listing-tools{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.listing-count,.route-showcase-count{color:#aaa;font-size:14px}
+.listing-count,.route-showcase-count{color:#aaa;font-size:var(--fs-14,14px)}
 .listing-sort{display:flex;align-items:center;gap:8px;flex:none}
-.listing-sort label{display:flex;align-items:center;gap:10px;margin:0;color:#aaa;font-size:14px;white-space:nowrap}
+.listing-sort label{display:flex;align-items:center;gap:10px;margin:0;color:#aaa;font-size:var(--fs-14,14px);white-space:nowrap}
 /* Beats the theme's :is(input,select) rules, which share the plain selector's weight. */
-.public-dark .listing-tools .listing-sort select{width:auto;min-width:0;min-height:44px;margin:0;padding:8px 40px 8px 18px;border:1px solid #444;border-radius:999px;background:#181818 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ccc' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 16px center;color:#fff;font:inherit;font-size:14px;line-height:1.6;appearance:none;cursor:pointer;transition:border-color .2s}
+.public-dark .listing-tools .listing-sort select{width:auto;min-width:0;min-height:44px;margin:0;padding:8px 40px 8px 18px;border:1px solid #444;border-radius:999px;background:#181818 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ccc' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 16px center;color:#fff;font:inherit;font-size:var(--fs-14,14px);line-height:1.6;appearance:none;cursor:pointer;transition:border-color .2s}
 .public-dark .listing-tools .listing-sort select:hover{border-color:#888}
 .listing-sort select:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.listing-sort-apply{min-height:44px;padding:8px 16px;border:1px solid #444;border-radius:999px;background:transparent;color:inherit;font-size:14px;cursor:pointer}
+.listing-sort-apply{min-height:44px;padding:8px 16px;border:1px solid #444;border-radius:999px;background:transparent;color:inherit;font-size:var(--fs-14,14px);cursor:pointer}
 .listing-sort.is-live .listing-sort-apply{display:none}
 /* A shorter hero keeps the route cards close to the first screen. */
 #main>.hero.type-hero:not(.hero-with-search){min-height:500px}
@@ -34,7 +34,7 @@
 .route-showcase-count .country-flag{width:24px;height:18px;object-fit:contain}
 .route-grid{display:flex;flex-wrap:wrap;gap:20px}
 .route-side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px}
-.route-side-label{color:#aaa;font-size:14px}
+.route-side-label{color:#aaa;font-size:var(--fs-14,14px)}
 .route-card{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-width:0;overflow:hidden;border-radius:24px;background:#191919;color:#fff}
 .route-card>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;max-height:none;margin:0;border-radius:0;object-fit:cover;transition:transform .6s ease}
 .route-card:hover>img{transform:scale(1.04)}
@@ -44,24 +44,24 @@
 .route-card-large{flex:1 1 46%;min-width:280px;min-height:460px}
 .route-card-small{flex:1 1 30%;min-width:260px;min-height:340px}
 .route-card-tile{flex:1 1 230px;min-height:230px}
-.route-card-badge{position:absolute;top:14px;left:14px;padding:4px 12px;border-radius:999px;background:#0b0b0be6;color:#fff;font-size:12px;font-weight:600;line-height:1.6}
+.route-card-badge{position:absolute;top:14px;left:14px;padding:4px 12px;border-radius:999px;background:#0b0b0be6;color:#fff;font-size:var(--fs-12,12px);font-weight:600;line-height:1.6}
 .route-card-body{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;width:100%;padding:26px 28px}
 .route-card-text,.route-card-country,.route-card-meta,.route-card-price small,.route-card-price b{display:block}
 .route-card-text{min-width:0;flex:1 1 220px}
-.route-card-country{display:flex;align-items:center;gap:8px;font-size:14px}
+.route-card-country{display:flex;align-items:center;gap:8px;font-size:var(--fs-14,14px)}
 .route-card-country .country-flag{width:24px;height:18px;object-fit:contain}
-.route-card-country .material-icons{font-size:18px}
+.route-card-country .material-icons{font-size:var(--fs-18,18px)}
 .public-dark .route-card h3,.route-card h3{margin:0;color:#fff;font-size:clamp(32px,3.4vw,46px);font-weight:500;line-height:1.25;letter-spacing:-1px}
 .public-dark .route-card-main h3,.route-card-main h3{font-size:clamp(38px,4vw,54px)}
 .public-dark .route-card-small h3,.route-card-small h3,.public-dark .route-card-tile h3,.route-card-tile h3{font-size:clamp(24px,2.2vw,30px);letter-spacing:-.5px}
-.route-card-meta{color:#eee;font-size:14px;line-height:1.6}
+.route-card-meta{color:#eee;font-size:var(--fs-14,14px);line-height:1.6}
 .route-card-action{display:flex;align-items:center;gap:16px}
 .route-card-price{text-align:right}
 .route-card-tile .route-card-price,.route-card-small .route-card-price{text-align:left}
-.route-card-price small{color:#ddd;font-size:12px;line-height:1.5}
-.route-card-price b{font-size:26px;font-weight:600;line-height:1.25}
-.route-card-tile .route-card-price b,.route-card-small .route-card-price b{font-size:20px}
-.route-card-price b.route-card-ask{font-size:18px}
+.route-card-price small{color:#ddd;font-size:var(--fs-12,12px);line-height:1.5}
+.route-card-price b{font-size:var(--fs-26,26px);font-weight:600;line-height:1.25}
+.route-card-tile .route-card-price b,.route-card-small .route-card-price b{font-size:var(--fs-20,20px)}
+.route-card-price b.route-card-ask{font-size:var(--fs-18,18px)}
 .route-card-arrow{display:inline-flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:#f5f5f3;color:#121212}
 /* Links to the other ways of travelling, under the program list. */
 .channel-links h2{margin-bottom:20px;font-size:clamp(22px,2vw,28px)}
@@ -69,31 +69,31 @@
 .channel-links-list a{flex:1 1 320px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 28px;border:1px solid var(--line);border-radius:20px;background:var(--white);transition:border-color .2s}
 .channel-links-list a:hover{border-color:#888}
 .channel-links-list b,.channel-links-list small{display:block}
-.channel-links-list b{font-size:18px;font-weight:600}
-.channel-links-list small{color:#aaa;font-size:14px}
+.channel-links-list b{font-size:var(--fs-18,18px);font-weight:600}
+.channel-links-list small{color:#aaa;font-size:var(--fs-14,14px)}
 /* Private package prices by service level and group size. */
-.row-tour-price small{display:block;font-size:13px;line-height:1.6;color:#bbb}
+.row-tour-price small{display:block;font-size:var(--fs-13,13px);line-height:1.6;color:#bbb}
 .row-tour-price small.row-tour-flight{color:inherit;font-weight:600}
 .rate-table{margin-top:14px}
 .rate-levels{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.rate-levels button{min-height:44px;padding:8px 18px;border:1px solid #444;border-radius:999px;background:transparent;color:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.rate-levels button{min-height:44px;padding:8px 18px;border:1px solid #444;border-radius:999px;background:transparent;color:inherit;font-size:var(--fs-14,14px);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .rate-levels button:hover{border-color:#888}
 .rate-levels button[aria-pressed=true]{border-color:#f5f5f3;background:#f5f5f3;color:#121212;font-weight:600}
 .rate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
 .rate-grid[hidden]{display:none}
 .rate-grid>div{padding:10px 12px;border:1px solid #333;border-radius:12px}
 .rate-grid span,.rate-grid b{display:block}
-.rate-grid span{color:#aaa;font-size:12px;line-height:1.5}
-.rate-grid b{font-size:16px;font-weight:600;line-height:1.5}
-.rate-note{margin-top:10px;color:#aaa;font-size:12px;line-height:1.6}
+.rate-grid span{color:#aaa;font-size:var(--fs-12,12px);line-height:1.5}
+.rate-grid b{font-size:var(--fs-16,16px);font-weight:600;line-height:1.5}
+.rate-note{margin-top:10px;color:#aaa;font-size:var(--fs-12,12px);line-height:1.6}
 @media(max-width:800px){
  #main>.hero.type-hero:not(.hero-with-search){min-height:420px}
  .destination-tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#666 #202020;scroll-padding-inline:3px;-webkit-overflow-scrolling:touch}
  .destination-tabs a{scroll-margin-inline:8px}
- .listing-breadcrumb{font-size:11px;gap:6px 9px}
+ .listing-breadcrumb{font-size:var(--fs-11,11px);gap:6px 9px}
 }
 @media(max-width:540px){
- .public-dark .destination-tabs a{padding:10px 14px;font-size:12px}
+ .public-dark .destination-tabs a{padding:10px 14px;font-size:var(--fs-12,12px)}
  .tours-listing .section-head{align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
  .listing-tools{gap:8px 16px;width:100%;justify-content:space-between}
  .listing-sort label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

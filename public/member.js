@@ -240,18 +240,39 @@
  const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]').filter(item => /^\d+$/.test(item.id)); } catch { return []; } };
  let selection = read();
  const status = bar.querySelector('[data-copy-status]');
+ // An item is {id, title} for the program summary. Ticks on the tour list and program page add periods:
+ // [departure ids] or, on private package prices, rates: ['departure id:position'].
+ const sync = (group, attr, picked) => {
+  const boxes = [...group.querySelectorAll('[' + attr + ']')];
+  boxes.forEach(box => { box.checked = picked.includes(box.getAttribute(attr)); });
+  const ticked = boxes.filter(box => box.checked).length;
+  return {ticked, total: boxes.length};
+ };
+ const setAll = (all, {ticked, total}) => {
+  all.checked = ticked > 0 && ticked === total;
+  all.indeterminate = ticked > 0 && ticked < total;
+ };
  const render = () => {
   localStorage.setItem(STORE, JSON.stringify(selection));
   const ids = new Set(selection.map(item => item.id));
   document.querySelectorAll('[data-copy-select]').forEach(box => { box.checked = ids.has(box.dataset.copySelect); });
-  const picked = new Set(selection.flatMap(item => (item.rates || []).map(key => item.id + '#' + key)));
-  document.querySelectorAll('[data-copy-rate]').forEach(box => { box.checked = picked.has(box.dataset.copyRate + '#' + box.value); });
-  document.querySelectorAll('[data-copy-level]').forEach(levelBox => {
-   const rows = [...levelBox.closest('tbody').querySelectorAll('[data-copy-rate]')];
-   const on = rows.filter(box => box.checked).length;
-   levelBox.checked = rows.length > 0 && on === rows.length;
-   levelBox.indeterminate = on > 0 && on < rows.length;
+  document.querySelectorAll('[data-period-tour]').forEach(group => {
+   setAll(group.querySelector('[data-period-all]'), sync(group, 'data-period-id', selection.find(item => item.id === group.dataset.periodTour)?.periods || []));
   });
+  document.querySelectorAll('[data-rate-tour]').forEach(group => {
+   const picked = selection.find(item => item.id === group.dataset.rateTour)?.rates || [];
+   group.querySelectorAll('[data-rate-panel]').forEach(panel => {
+    const counts = sync(panel, 'data-rate-key', picked);
+    setAll(panel.querySelector('[data-rate-all]'), counts);
+    // On tour list cards only one service level shows at a time, so its tab carries the number picked.
+    const tab = group.querySelector('button[data-rate-level="' + panel.dataset.ratePanel + '"]');
+    if (!tab) return;
+    if (counts.ticked) tab.dataset.picked = counts.ticked;
+    else delete tab.dataset.picked;
+   });
+  });
+  const count = key => selection.reduce((sum, item) => sum + (item[key]?.length || 0), 0);
+  bar.querySelector('[data-copy-periods]').textContent = [[count('periods'), 'พีเรียด'], [count('rates'), 'ราคา']].filter(([n]) => n).map(([n, unit]) => ' · ' + n + ' ' + unit).join('');
   bar.querySelector('[data-copy-count]').textContent = selection.length;
   bar.hidden = !selection.length;
   document.body.classList.toggle('has-copy-bar', selection.length > 0);
@@ -259,36 +280,42 @@
  document.addEventListener('change', event => {
   const box = event.target.closest('[data-copy-select]');
   if (!box) return;
-  const kept = selection.find(item => item.id === box.dataset.copySelect);
   selection = selection.filter(item => item.id !== box.dataset.copySelect);
-  if (box.checked) selection.push({id: box.dataset.copySelect, title: box.dataset.title, whole: true, rates: kept?.rates || []});
+  if (box.checked) selection.push({id: box.dataset.copySelect, title: box.dataset.title});
   status.textContent = '';
   render();
  });
- // Rate rows on a private program's price table: the program joins the selection carrying the picked rows,
- // and leaves it again when its last row is cleared (unless it was also ticked as a whole program).
- const pickRates = (boxes, on) => {
-  boxes.forEach(box => {
-   const id = box.dataset.copyRate;
-   let item = selection.find(entry => entry.id === id);
-   if (!item && !on) return;
-   if (!item) selection.push(item = {id, title: box.dataset.title, rates: []});
-   item.rates = (item.rates || []).filter(key => key !== box.value);
-   if (on) item.rates.push(box.value);
-   if (!item.rates.length && !item.whole) selection = selection.filter(entry => entry !== item);
-  });
+ // Periods and private package prices, on the tour list and the program page: ticking one adds its program to the
+ // selection with just what is ticked; unticking the last tick of a program takes it out again. A program page has a
+ // table per private travel window, so ticks of the program outside this group are kept.
+ const pick = (group, id, title, key, attr) => {
+  const index = selection.findIndex(item => item.id === id);
+  const boxes = [...group.querySelectorAll('[' + attr + ']')];
+  const here = boxes.map(box => box.getAttribute(attr));
+  const values = [...(selection[index]?.[key] || []).filter(value => !here.includes(value)), ...boxes.filter(box => box.checked).map(box => box.getAttribute(attr))];
+  const item = {...(index < 0 ? {id, title} : selection[index]), [key]: values};
+  if (!values.length) delete item[key];
+  if (!item.periods && !item.rates) selection = selection.filter(entry => entry.id !== id);
+  else if (index < 0) selection.push(item);
+  else selection[index] = item;
   status.textContent = '';
   render();
  };
  document.addEventListener('change', event => {
-  const row = event.target.closest('[data-copy-rate]');
-  if (row) return pickRates([row], row.checked);
-  const level = event.target.closest('[data-copy-level]');
-  if (level) pickRates([...level.closest('tbody').querySelectorAll('[data-copy-rate]')], level.checked);
+  const box = event.target.closest('[data-period-id], [data-period-all], [data-rate-key], [data-rate-all]');
+  const periods = box?.closest('[data-period-tour]');
+  const rates = box?.closest('[data-rate-tour]');
+  if (periods) {
+   if (box.matches('[data-period-all]')) periods.querySelectorAll('[data-period-id]').forEach(line => { line.checked = box.checked; });
+   pick(periods, periods.dataset.periodTour, periods.dataset.title, 'periods', 'data-period-id');
+  } else if (rates) {
+   if (box.matches('[data-rate-all]')) box.closest('[data-rate-panel]').querySelectorAll('[data-rate-key]').forEach(line => { line.checked = box.checked; });
+   pick(rates, rates.dataset.rateTour, rates.dataset.title, 'rates', 'data-rate-key');
+  }
  });
  document.querySelector('[data-copy-all]')?.addEventListener('click', () => {
   document.querySelectorAll('[data-copy-select]').forEach(box => {
-   if (!selection.some(item => item.id === box.dataset.copySelect)) selection.push({id: box.dataset.copySelect, title: box.dataset.title, whole: true});
+   if (!selection.some(item => item.id === box.dataset.copySelect)) selection.push({id: box.dataset.copySelect, title: box.dataset.title});
   });
   render();
  });
@@ -311,7 +338,8 @@
   const data = new FormData();
   selection.forEach(item => {
    data.append('ids[]', item.id);
-   (item.rates || []).forEach(key => data.append('rates[' + item.id + '][]', key));
+   (item.periods || []).forEach(period => data.append('periods[' + item.id + '][]', period));
+   (item.rates || []).forEach(rate => data.append('rates[' + item.id + '][]', rate));
   });
   button.disabled = true;
   status.textContent = 'กำลังเตรียมข้อความ…';

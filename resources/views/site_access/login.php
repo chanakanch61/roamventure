@@ -3,7 +3,7 @@
 <title>เข้าสู่ระบบเพื่อเข้าชม · RoamVenture</title>
 <link rel="stylesheet" href="<?= base_url().'public/site-access.css?v='.filemtime(base_path()."/".'public/site-access.css') ?>">
 <link rel="stylesheet" href="<?= base_url().'public/travel-experience.css?v='.filemtime(base_path()."/".'public/travel-experience.css') ?>">
-</head><body class="site-access-page travel-experience travel-access">
+<link rel="stylesheet" href="<?= base_url().'public/senior-type.css?v='.filemtime(base_path()."/".'public/senior-type.css') ?>"></head><body class="site-access-page travel-experience travel-access">
 <main class="site-access-card">
 <a class="site-access-brand" href="<?= base_url().'site-login' ?>" aria-label="RoamVenture">ROAM<span>VENTURE</span><span aria-hidden="true">↗</span></a>
 <div class="site-access-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></div>

@@ -156,15 +156,19 @@ class AccountController extends Controller
         if (! is_array($ids) || ! $ids || count($ids) > 50 || array_filter($ids, fn ($id) => ! is_string($id) || ! ctype_digit($id))) {
             $this->json(['error' => 'เลือกโปรแกรม 1–50 รายการ'], 422);
         }
-        // Optional rate rows picked on a private program's price table: rates[<program id>][] = "<departure id>|<min>|<max>|<level>".
-        $rates = request()->post('rates');
-        $rates = is_array($rates) ? $rates : [];
-        foreach ($rates as $id => $keys) {
-            if (! ctype_digit((string) $id) || ! is_array($keys) || count($keys) > 100 || array_filter($keys, fn ($key) => ! is_string($key) || strlen($key) > 300)) {
-                $this->json(['error' => 'ข้อมูลราคาที่เลือกไม่ถูกต้อง'], 422);
+        // Ticked on the tour list, only for the programs being copied: tour id => departure ids for periods, and
+        // tour id => 'departure id:position' for private package prices.
+        $picks = [];
+        foreach (['periods' => '/^\d+$/', 'rates' => '/^\d+:\d+$/'] as $field => $pattern) {
+            $lists = request()->post($field);
+            $picks[$field] = is_array($lists) ? array_intersect_key($lists, array_flip($ids)) : [];
+            foreach ($picks[$field] as $list) {
+                if (! is_array($list) || count($list) > 100 || array_filter($list, fn ($value) => ! is_string($value) || ! preg_match($pattern, $value))) {
+                    $this->json(['error' => 'ข้อมูลที่เลือกไม่ถูกต้อง กรุณาเลือกใหม่'], 422);
+                }
             }
         }
-        $text = $this->members->copy_text($ids, $rates);
+        $text = $this->members->copy_text($ids, $picks['periods'], $picks['rates']);
         if ($text === '') {
             $this->json(['error' => 'โปรแกรมที่เลือกปิดรับจองแล้ว'], 422);
         }
