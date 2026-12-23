@@ -28,7 +28,7 @@
 .public-dark.travel-experience #main>.home-slider{background:var(--night);border:0;height:auto;overflow:clip;padding-bottom:0}
 .public-dark.travel-experience .hero.home-slider .home-slide{min-height:920px;padding-bottom:0}
 .public-dark.travel-experience .home-slide .hero-picture img{object-position:center 48%;filter:none}
-.public-dark.travel-experience .hero.type-hero .hero-shade{background:linear-gradient(180deg,#0e0e0e55 0%,#0b0b0b10 32%,#0b0b0b4d 58%,#0b0b0b 100%),linear-gradient(90deg,#0b0b0b60,transparent 60%)}
+.public-dark.travel-experience .hero.type-hero .hero-shade{background:linear-gradient(180deg,#0e0e0e55 0%,#0b0b0b10 32%,#0b0b0b4d 58%,#0b0b0b 100%),linear-gradient(90deg,#0b0b0bb3 0%,#0b0b0b80 40%,transparent 75%)}
 .public-dark.travel-experience #main>.home-slider .hero-content{width:min(1440px,calc(100% - 96px));padding-top:126px;padding-bottom:30px;min-height:920px}
 .travel-experience .hero-caption{display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:var(--fs-9,9px);letter-spacing:2px;color:#eeeeee;margin-bottom:32px}
 .travel-experience .hero-caption>span{display:flex;align-items:center;gap:10px}
@@ -153,6 +153,7 @@
 .public-dark.travel-experience .hero.type-hero:not(.home-slider) .hero-content{padding-top:145px;padding-bottom:75px}
 .public-dark.travel-experience .hero.type-hero:not(.home-slider) h1{font-size:clamp(36px,5vw,72px);font-weight:600;max-width:900px}
 .public-dark.travel-experience .hero.type-hero:not(.home-slider) .eyebrow{color:#eeeeee}
+.public-dark.travel-experience .hero.type-hero:not(.home-slider) .hero-content>p{color:#ececec;text-shadow:0 1px 2px #000c,0 2px 14px #0009}
 .public-dark.travel-experience .listing-search{z-index:8}
 .public-dark.travel-experience .tour-list{gap:26px}
 .public-dark.travel-experience .row-tour{background:#191919;border-color:#4a4a4a;border-radius:20px}
