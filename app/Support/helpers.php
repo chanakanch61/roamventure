@@ -458,7 +458,12 @@ function status_label($status)
 }
 function payment_status_label($status)
 {
-    return ['awaiting_upload' => 'รอแจ้งโอน', 'pending' => 'รอตรวจสลิป', 'approved' => 'รับชำระแล้ว', 'rejected' => 'สลิปไม่ผ่าน', 'expired' => 'หมดเวลา', 'cancelled' => 'ยกเลิกรายการชำระ'][$status] ?? $status;
+    return ['awaiting_upload' => 'รอแจ้งโอน', 'pending' => 'รอตรวจสลิป', 'approved' => 'รับชำระแล้ว', 'rejected' => 'สลิปไม่ผ่าน', 'expired' => 'หมดเวลา', 'cancelled' => 'ยกเลิกรายการชำระ', 'voided' => 'ยกเลิกการรับเงิน'][$status] ?? $status;
+}
+/** What a payment paid for. A customer's "full" after an earlier payment is the balance. */
+function payment_kind_label($kind)
+{
+    return \App\Repositories\BillingRepository::payment_kinds()[$kind] ?? $kind;
 }
 function service_label($value)
 {

@@ -84,7 +84,7 @@ if (!$payment) {
    </tfoot>
   </table>
   <?php if ($payment): ?>
-   <section class="invoice-payment-note"><h2 class="invoice-label">รายละเอียดการรับชำระ</h2><p>ช่องทาง: <?= $receipt['channel']==='bank' ? 'บัญชีธนาคาร' : 'PromptPay / QR' ?> · โอนเมื่อ <?= e($receipt['transferred_at']) ?></p></section>
+   <section class="invoice-payment-note"><h2 class="invoice-label">รายละเอียดการรับชำระ</h2><p><?php if (!empty($receipt['kind'])): ?>ชำระ<?= e(payment_kind_label($receipt['kind'])) ?> · <?php endif ?>ช่องทาง: <?= e(\App\Repositories\BillingRepository::payment_channels()[$receipt['channel']] ?? $receipt['channel']) ?> · <?= ($receipt['channel'] ?? '')==='cash' ? 'รับเงินเมื่อ' : 'โอนเมื่อ' ?> <?= e($receipt['transferred_at']) ?></p></section>
    <?php load_view('partials/document_sign',['sign_stamp'=>$stamp,'sign_left'=>['ผู้รับเงิน',$issuerName ?: $company,$issuerName ? $company : '',$issuedOn],'sign_right'=>$signRight]); ?>
    <footer class="invoice-footer"><p>ออกเอกสารอัตโนมัติหลังทีมงานตรวจสอบและยืนยันรับเงิน</p><span><?= e($company) ?> · RECEIPT</span></footer>
   <?php else: ?>

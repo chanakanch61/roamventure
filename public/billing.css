@@ -132,3 +132,5 @@
 .doc-sign{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:36px;text-align:center;break-inside:avoid;font-size:var(--fs-12,12px);color:var(--doc-text,#444)}.doc-sign-box{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}.doc-sign-space{position:relative;height:56px;width:100%}.doc-stamp{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%) rotate(-6deg);width:104px;height:104px;object-fit:contain;opacity:.88;mix-blend-mode:multiply;pointer-events:none}.doc-sign-line{width:85%;border-top:1px dotted #555;margin-bottom:6px}.doc-sign b{color:var(--doc-ink,#111);font-size:var(--fs-13,13px)}.doc-sign small{color:#777}
 @media print{.doc-sign{margin-top:18px;gap:32px;font-size:var(--fs-10,10px)}.doc-sign-space{height:44px}.doc-stamp{width:86px;height:86px;bottom:-14px}}
 @media screen and (max-width:600px){.doc-sign{grid-template-columns:1fr;gap:24px}}
+
+.payment-review.is-voided{opacity:.62}.payment-review.is-voided h3{text-decoration:line-through}.billing-admin details.terms-edit{margin:16px 0}.section-head>.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;flex:0 0 auto}

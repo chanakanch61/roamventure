@@ -169,3 +169,19 @@
 .departure-mode small{font-size:12px;font-weight:400;color:#5f5f5f}
 [data-anytime-fields] .fineprint{align-self:end;margin:0}
 @media(max-width:600px){.departure-mode{grid-template-columns:1fr}}
+
+/* Booking pages: anything clickable looks clickable. */
+.admin-body .admin-main summary.toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid #bdbdbd;border-radius:7px;background:#fff;color:#111;font-size:12px;font-weight:600;cursor:pointer;user-select:none}
+.admin-body .admin-main summary.toggle:hover{background:#f2f2f2;border-color:#8f8f8f}
+.admin-body .admin-main summary.toggle:after{content:'expand_more';font-family:'Material Icons';font-size:20px;font-weight:400;line-height:1;transition:transform .2s}
+.admin-body .admin-main details[open]>summary.toggle{background:#f2f2f2;margin-bottom:14px}
+.admin-body .admin-main details[open]>summary.toggle:after{transform:rotate(180deg)}
+.admin-body .admin-main .outline-link{border-color:#bdbdbd;color:#111}
+.admin-body .admin-main .outline-link:hover{background:#f2f2f2;border-color:#8f8f8f}
+.admin-body .admin-main button.outline-link{font-family:inherit}
+.admin-body .admin-main .outline-link.is-danger{min-height:36px;padding:6px 14px;color:#8a1c1c;border-color:#d9a5a5}
+.admin-body .admin-main .outline-link.is-danger:hover{background:#fbeeee;border-color:#8a1c1c}
+.admin-body .admin-main .document-link.outline-link{display:inline-flex;margin:12px 0 0;padding:10px 16px;border-bottom:1px solid #bdbdbd}
+.admin-body .admin-main tr.row-link{cursor:pointer}
+.admin-body .admin-main tr.row-link:hover td{background:#f6f6f6}
+.admin-body .admin-main .gq-quotes .outline-link{min-height:36px;padding:6px 12px}

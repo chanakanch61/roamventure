@@ -88,6 +88,9 @@ $page('admin/destinations/{kind}', [DestinationsAdminController::class, 'index']
 $page('admin/payment-settings', [BillingAdminController::class, 'settings']);
 $page('admin/payments/{id}', [BillingAdminController::class, 'review'])->whereNumber('id');
 $page('admin/bookings/{id}/extend', [BillingAdminController::class, 'extend'])->whereNumber('id');
+$page('admin/bookings/{id}/edit', [BillingAdminController::class, 'edit_booking'])->whereNumber('id');
+$page('admin/bookings/{id}/record-payment', [BillingAdminController::class, 'record_payment'])->whereNumber('id');
+$page('admin/payments/{id}/void', [BillingAdminController::class, 'void_payment'])->whereNumber('id');
 $page('admin/bookings/{id}/terms', [BillingAdminController::class, 'terms'])->whereNumber('id');
 $page('admin/bookings/{id}/sales', [BillingAdminController::class, 'sales'])->whereNumber('id');
 $page('admin/bookings/{id}/charges', [BillingAdminController::class, 'add_charge'])->whereNumber('id');

@@ -7,6 +7,8 @@ $withProgram = $terms_program ?? true;
 $mode = $t['pay_mode'] ?? ($withProgram ? 'program' : 'deposit');
 $total = isset($terms_total) ? (float) $terms_total : null;
 $min = date('Y-m-d\TH:i');
+// After payment the deposit date is a record and may be in the past.
+$paid = !empty($terms_paid);
 $val = fn ($k) => e(is_string($t[$k] ?? null) ? $t[$k] : '');
 ?>
 <fieldset class="pay-terms" data-pay-terms<?= $total !== null ? ' data-total="'.e(number_format($total, 2, '.', '')).'"' : '' ?>>
@@ -19,7 +21,7 @@ $val = fn ($k) => e(is_string($t[$k] ?? null) ? $t[$k] : '');
  <?php if ($withProgram): ?><p class="fineprint" data-terms-mode="program">ใช้มัดจำต่อท่านและกำหนดวันของโปรแกรม และ "เวลาชำระหลังยืนยัน" ด้านบน</p><?php endif ?>
  <div class="form-grid" data-terms-mode="deposit">
   <label>ยอดมัดจำ (บาท)<input name="deposit_amount" inputmode="decimal" value="<?= $val('deposit_amount') ?>" placeholder="เช่น 10000" data-terms-deposit></label>
-  <label>ชำระมัดจำภายใน<input type="datetime-local" name="deposit_due" min="<?= $min ?>" value="<?= $val('deposit_due') ?>"></label>
+  <label>ชำระมัดจำภายใน<input type="datetime-local" name="deposit_due"<?= $paid ? '' : ' min="'.$min.'"' ?> value="<?= $val('deposit_due') ?>"></label>
   <label>ชำระส่วนที่เหลือภายใน<input type="datetime-local" name="balance_due" min="<?= $min ?>" value="<?= $val('balance_due') ?>"></label>
  </div>
  <?php if ($total !== null): ?><p class="fineprint" data-terms-mode="deposit">ยอดรวม ฿<?= money($total) ?> · ส่วนที่เหลือ <b data-terms-remaining>—</b></p><?php endif ?>

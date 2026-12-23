@@ -855,6 +855,160 @@ class TripRepository
         return $data;
     }
 
+    /**
+     * Staff correct a booking after it was made: contact, head count, rooms, prices and travel date or period.
+     * $in holds the validated form (see BillingAdminController::edit_booking()): contact fields, traveler_count,
+     * rooms (booking_rooms()), price_per_person, single_supplement, and departure_id (fixed tours) or
+     * start_date (private packages). Prices are what staff type; the program's current rates are only shown.
+     * The issued invoice follows the new bill. Money already received stays; when it is more than the new bill
+     * the booking shows the overpayment for staff to refund. Returns an error message or null.
+     */
+    public function edit_booking($id, array $in, $reason = '')
+    {
+        $initial = DB::table('bookings')->where('id', $id)->first();
+        if (! $initial) {
+            return 'ไม่พบการจอง';
+        }
+        $this->billing->begin();
+        $this->billing->soft(fn () => DB::select('SELECT id FROM tours WHERE id=? FOR UPDATE', [$initial['tour_id']]));
+        $depIds = array_values(array_unique(array_filter([(int) $initial['departure_id'], (int) ($in['departure_id'] ?? 0)])));
+        sort($depIds);
+        foreach ($depIds as $depId) {
+            $this->billing->soft(fn () => DB::select('SELECT id FROM departures WHERE id=? FOR UPDATE', [$depId]));
+        }
+        $b = DB::select('SELECT * FROM bookings WHERE id=? FOR UPDATE', [$id])[0] ?? null;
+        $fail = function ($message) {
+            DB::rollBack();
+
+            return $message;
+        };
+        if (! $b) {
+            return $fail('ไม่พบการจอง');
+        }
+        $private = ! empty($b['package_snapshot']);
+        $tour = DB::table('tours')->where('id', $b['tour_id'])->first();
+        $data = [];
+        foreach (['customer_name', 'phone', 'email', 'line_id', 'note'] as $key) {
+            $data[$key] = $in[$key];
+        }
+
+        // Travel date: a fixed tour moves to another period of the same tour; a private package keeps its period and length.
+        $dep = $b['departure_id'] ? $this->departure($b['departure_id']) : null;
+        if (! $private && ! empty($in['departure_id']) && (int) $in['departure_id'] !== (int) $b['departure_id']) {
+            $dep = $this->departure((int) $in['departure_id']);
+            if (! $dep || (int) $dep['tour_id'] !== (int) $b['tour_id'] || PrivatePackage::anytime($dep) || ! empty($dep['private_rates'])) {
+                return $fail('รอบเดินทางที่เลือกไม่ใช่ของโปรแกรมนี้');
+            }
+            if ($dep['start_date'] < date('Y-m-d')) {
+                return $fail('รอบที่เลือกผ่านวันเดินทางไปแล้ว');
+            }
+            $data += ['departure_id' => (int) $dep['id'], 'start_date' => $dep['start_date'], 'end_date' => $dep['end_date'], 'group_size' => $dep['capacity'], 'flight_snapshot' => $this->airlines->snapshot($dep['flight_set_id'] ?? null)];
+        } elseif ($private && ! empty($in['start_date']) && $in['start_date'] !== $b['start_date']) {
+            if ($in['start_date'] < date('Y-m-d')) {
+                return $fail('วันเดินทางใหม่ต้องไม่ใช่วันที่ผ่านมาแล้ว');
+            }
+            $length = (int) round((strtotime($b['end_date']) - strtotime($b['start_date'])) / 86400);
+            $data += ['start_date' => $in['start_date'], 'end_date' => date('Y-m-d', strtotime($in['start_date'].' +'.$length.' days'))];
+        }
+
+        // Head count and rooms, checked the way the booking form checks them.
+        $count = $in['traveler_count'];
+        $rooms = $in['rooms'];
+        $roomAvailable = $dep ? (bool) $dep['room_available'] : ($tour['nights'] > 0 && $tour['hotel_status'] !== 'none');
+        if ($roomAvailable) {
+            if (2 * ($rooms['twin'] + $rooms['double']) + 3 * $rooms['triple'] + $rooms['single'] !== $count) {
+                return $fail('จัดห้องให้ครบตามจำนวนผู้เดินทาง (ห้องคู่ 2 ท่าน ห้องพัก 3 ท่าน ห้องเดี่ยว 1 ท่าน)');
+            }
+        } elseif (array_filter($rooms)) {
+            return $fail('โปรแกรมนี้ไม่มีที่พัก ให้ใส่จำนวนห้องเป็น 0');
+        }
+        // A confirmed fixed-tour booking holds seats: the period must have room for the new head count.
+        if (! $private && $b['status'] === 'confirmed' && $dep) {
+            $free = (int) $dep['seats_available'] + ((int) $dep['id'] === (int) $b['departure_id'] ? (int) $b['traveler_count'] : 0);
+            if ($dep['capacity'] !== null && $count > $free) {
+                return $fail('ที่นั่งไม่พอ รอบนี้รับได้อีก '.$free.' ที่นั่ง');
+            }
+        }
+        $chosen = array_keys(array_filter($rooms));
+        $data += ['traveler_count' => $count, 'room_type' => count($chosen) > 1 ? 'mixed' : ($chosen[0] ?? 'none')];
+        foreach ($rooms as $type => $number) {
+            $data[$type.'_rooms'] = $number;
+        }
+        $data['price_per_person'] = number_format($in['price_per_person'], 2, '.', '');
+        $data['single_supplement'] = $rooms['single'] > 0 ? number_format($in['single_supplement'], 2, '.', '') : '0.00';
+        $data['supplement_total'] = number_format(round($data['single_supplement'] * $rooms['single'], 2), 2, '.', '');
+        $data['total_price'] = number_format(round($data['price_per_person'] * $count + $data['supplement_total'] + (float) ($b['addons_total'] ?? 0), 2), 2, '.', '');
+
+        // A private package's printed rate band follows the head count when the period has a band for it.
+        if ($private && $count !== (int) $b['traveler_count']) {
+            $package = json_decode($b['package_snapshot'], true) ?: [];
+            $period = $b['departure_id'] ? DB::table('departures')->where('id', $b['departure_id'])->value('private_rates') : null;
+            foreach (json_decode($period ?? '[]', true) ?: [] as $rate) {
+                if (($rate['level'] ?? null) === ($package['level'] ?? '') && $count >= $rate['min'] && $count <= $rate['max']) {
+                    $package = array_replace($package, array_intersect_key($rate, array_flip(['level_id', 'min', 'max', 'price', 'discount', 'details'])));
+                    $data['package_snapshot'] = json_encode($package, JSON_UNESCAPED_UNICODE);
+                    break;
+                }
+            }
+        }
+
+        $money = ['traveler_count', 'price_per_person', 'single_supplement', 'twin_rooms', 'double_rooms', 'triple_rooms', 'single_rooms', 'start_date', 'departure_id'];
+        $changes = [];
+        $labels = ['customer_name' => 'ชื่อ', 'phone' => 'โทรศัพท์', 'email' => 'อีเมล', 'line_id' => 'LINE ID', 'note' => 'รายละเอียดเพิ่มเติม', 'start_date' => 'วันเดินทาง', 'traveler_count' => 'ผู้เดินทาง', 'twin_rooms' => 'ห้องคู่ 2 เตียง', 'double_rooms' => 'ห้องคู่ 1 เตียงใหญ่', 'triple_rooms' => 'ห้อง 3 ท่าน', 'single_rooms' => 'ห้องเดี่ยว', 'price_per_person' => 'ราคาต่อท่าน', 'single_supplement' => 'ค่าพักเดี่ยว/ห้อง', 'total_price' => 'ยอดค่าทัวร์'];
+        $moneyChanged = false;
+        foreach ($labels as $key => $label) {
+            if (! array_key_exists($key, $data)) {
+                continue;
+            }
+            // Bookings older than room counts hold NULL there; that is no rooms of the kind.
+            $whole = $key === 'traveler_count' || substr($key, -6) === '_rooms';
+            $old = $whole ? (string) (int) ($b[$key] ?? 0) : (string) ($b[$key] ?? '');
+            $new = $whole ? (string) (int) $data[$key] : (string) $data[$key];
+            $isMoney = in_array($key, ['price_per_person', 'single_supplement', 'total_price'], true);
+            if ($isMoney ? round((float) $old, 2) === round((float) $new, 2) : $old === $new) {
+                continue;
+            }
+            if (in_array($key, $money, true) || $key === 'total_price') {
+                $moneyChanged = true;
+            }
+            $changes[] = in_array($key, ['note'], true) ? $label : $label.' '.($isMoney ? '฿'.money($old) : ($old === '' ? '—' : $old)).' → '.($isMoney ? '฿'.money($new) : ($new === '' ? '—' : $new));
+        }
+        if (! empty($data['departure_id']) && (int) $data['departure_id'] !== (int) $b['departure_id']) {
+            $moneyChanged = true;
+            if ($data['start_date'] === $b['start_date']) {
+                $changes[] = 'ย้ายรอบเดินทาง';
+            }
+        }
+        if (! $changes) {
+            DB::rollBack();
+
+            return null;
+        }
+        if ($moneyChanged) {
+            if ($b['status'] === 'cancelled') {
+                return $fail('การจองยกเลิกแล้ว แก้ได้เฉพาะข้อมูลผู้ติดต่อ');
+            }
+            if (DB::table('payments')->where('booking_id', $id)->where('status', 'pending')->count()) {
+                return $fail('มีสลิปรอตรวจ กรุณาตรวจสลิปก่อนแก้จำนวนคน ราคา หรือวันเดินทาง');
+            }
+        }
+        $data['updated_at'] = date('Y-m-d H:i:s');
+        $this->billing->soft(fn () => DB::table('bookings')->where('id', $id)->update($data));
+        if ($moneyChanged) {
+            $this->billing->sync_invoice($id);
+        }
+        $reason = trim((string) $reason);
+        $this->billing->event($id, 'แก้ไขการจอง: '.implode(' · ', $changes).($reason !== '' ? ' · เหตุผล: '.$reason : ''), session('admin_id') ?: null);
+        if (! $this->billing->trans_ok) {
+            DB::rollBack();
+
+            return 'บันทึกไม่สำเร็จ กรุณาลองใหม่';
+        }
+        DB::commit();
+
+        return null;
+    }
+
     /** $terms: admin-set payment terms (BillingRepository::posted_terms()), used when this issues the first invoice. */
     public function update_booking($id, $status, $note, $hours = 24, $terms = null)
     {

@@ -158,7 +158,7 @@ class BillingRepository
      * admin/payment_terms_fields. Returns null for "use the program's rules" and on error (with $error set).
      * pay_mode=deposit: deposit_amount, deposit_due, balance_due; pay_mode=full: full_due. Times come as 'Y-m-d\TH:i'.
      */
-    public function posted_terms(array $post, &$error = null)
+    public function posted_terms(array $post, &$error = null, $afterPayment = false)
     {
         $error = null;
         $mode = $post['pay_mode'] ?? 'program';
@@ -196,13 +196,19 @@ class BillingRepository
         }
         $depositDue = $time('deposit_due');
         $balanceDue = $time('balance_due');
-        if (! $depositDue || $depositDue <= $now) {
+        // Once money came in the deposit stage is over: its date is only a record and may lie in the past.
+        if (! $depositDue || (! $afterPayment && $depositDue <= $now)) {
             $error = 'ระบุวันเวลาชำระมัดจำ และต้องเป็นเวลาหลังจากตอนนี้';
 
             return null;
         }
         if (! $balanceDue || $balanceDue < $depositDue) {
             $error = 'ระบุวันเวลาชำระส่วนที่เหลือ และต้องไม่ก่อนกำหนดชำระมัดจำ';
+
+            return null;
+        }
+        if ($afterPayment && $balanceDue <= $now) {
+            $error = 'กำหนดชำระส่วนที่เหลือต้องเป็นเวลาหลังจากตอนนี้';
 
             return null;
         }
@@ -266,7 +272,10 @@ class BillingRepository
         return $this->finish();
     }
 
-    /** Replaces the payment terms of an issued invoice. Only before anything was paid or a payment was started. */
+    /**
+     * Replaces the payment terms of an issued invoice, before or after money came in, but not while a slip waits
+     * for review. A transfer the customer started and has not sent a slip for is cancelled, as it was priced on the old terms.
+     */
     public function set_terms($id, array $terms)
     {
         $b = $this->lock($id);
@@ -277,8 +286,8 @@ class BillingRepository
         if (! $s['invoice']) {
             return $this->fail('ยังไม่ได้ออกใบแจ้งหนี้');
         }
-        if ($s['paid'] > 0 || $s['active']) {
-            return $this->fail('ลูกค้าชำระแล้วหรือมีรายการชำระค้างอยู่ ใช้ "ปรับกำหนดชำระ" แทน');
+        if ($s['active'] && $s['active']['status'] === 'pending') {
+            return $this->fail('มีสลิปรอตรวจ กรุณาตรวจสลิปก่อนแก้เงื่อนไขการชำระ');
         }
         $bill = $this->cents($s['invoice']['total_amount']);
         $data = $this->terms_data($b, $terms, $bill);
@@ -353,7 +362,10 @@ class BillingRepository
             }
         }
 
-        return ['invoice' => $invoice, 'paid' => $paid, 'remaining' => $remaining, 'deposit_allowed' => $deposit, 'payments' => $payments, 'active' => $active, 'due' => $invoice ? ($paid > 0 ? $invoice['balance_due_at'] : $invoice['payment_due_at']) : null, 'events' => DB::table('booking_events')->where('booking_id', $b['id'])->orderBy('id', 'DESC')->get()->all()];
+        // A booking edited down after payment can hold more money than its bill: staff refund the difference.
+        $overpaid = max(0, $paid - $this->cents($invoice['total_amount'] ?? $b['total_price']));
+
+        return ['invoice' => $invoice, 'paid' => $paid, 'remaining' => $remaining, 'overpaid' => $overpaid, 'deposit_allowed' => $deposit, 'payments' => $payments, 'active' => $active, 'due' => $invoice ? ($paid > 0 ? $invoice['balance_due_at'] : $invoice['payment_due_at']) : null, 'events' => DB::table('booking_events')->where('booking_id', $b['id'])->orderBy('id', 'DESC')->get()->all()];
     }
 
     private function lock($id)
@@ -460,6 +472,152 @@ class BillingRepository
         return $this->finish();
     }
 
+    /** What a payment pays for. Customers start "deposit" or "full" (the whole remaining amount); staff may also say "balance". */
+    public static function payment_kinds()
+    {
+        return ['deposit' => 'มัดจำ', 'balance' => 'ส่วนที่เหลือ', 'full' => 'เต็มจำนวน'];
+    }
+
+    /** Ways money reaches us. Customers' slips are bank or PromptPay; staff may also record cash. */
+    public static function payment_channels()
+    {
+        return ['bank' => 'บัญชีธนาคาร', 'promptpay' => 'PromptPay / QR', 'cash' => 'เงินสด'];
+    }
+
+    private function receipt_snapshot($id, array $s, array $p, array $data, $now)
+    {
+        return json_encode(['invoice' => json_decode($s['invoice']['snapshot'], true), 'invoice_reference' => $s['invoice']['reference'], 'charges' => $this->charges($id), 'bill_total' => $s['invoice']['total_amount'], 'payment_reference' => $p['reference'], 'kind' => $data['kind'] ?? $p['kind'], 'amount' => $p['reported_amount'], 'channel' => $data['channel'], 'transferred_at' => $data['transferred_at'], 'issued_at' => $now], JSON_UNESCAPED_UNICODE);
+    }
+
+    /** A transfer time typed as 'Y-m-d\TH:i', not in the future; returns 'Y-m-d H:i:s' or null. */
+    private function transfer_time($input)
+    {
+        $time = is_string($input) ? DateTime::createFromFormat('!Y-m-d\TH:i', $input) : false;
+
+        return $time && $time->format('Y-m-d\TH:i') === $input && $time->getTimestamp() <= time() + 300 ? $time->format('Y-m-d H:i:s') : null;
+    }
+
+    /**
+     * Staff record money received outside the customer's slip flow (a slip sent over LINE, cash at the office).
+     * $form: kind, amount, channel, transferred_at ('Y-m-d\TH:i'), note. $file: optional slip ['path','hash'].
+     * $ack confirms an approved payment of the same amount is a different transfer.
+     */
+    public function record_payment($id, array $form, $file = null, $ack = false)
+    {
+        $b = $this->lock($id);
+        if (! $b || $b['status'] !== 'confirmed') {
+            return $this->fail('บันทึกรับเงินได้เฉพาะการจองที่ยืนยันแล้ว');
+        }
+        $s = $this->state($b);
+        if (! $s['invoice']) {
+            return $this->fail('ยังไม่ได้ออกใบแจ้งหนี้');
+        }
+        if ($s['active'] && $s['active']['status'] === 'pending') {
+            return $this->fail('มีสลิปของลูกค้ารอตรวจอยู่ ('.$s['active']['reference'].') กรุณาตรวจสลิปนั้นก่อน อาจเป็นเงินก้อนเดียวกัน');
+        }
+        $kind = $form['kind'] ?? '';
+        $amount = $form['amount'] ?? '';
+        $channel = $form['channel'] ?? '';
+        $note = $form['note'] ?? '';
+        if (! isset(self::payment_kinds()[$kind])) {
+            return $this->fail('เลือกว่ารับเงินนี้เป็นมัดจำ ส่วนที่เหลือ หรือเต็มจำนวน');
+        }
+        if (! is_string($amount) || ! preg_match('/^\d{1,12}(\.\d{1,2})?$/D', $amount) || $this->cents($amount) <= 0) {
+            return $this->fail('ยอดรับเงินต้องเป็นตัวเลขมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง');
+        }
+        if ($this->cents($amount) > $s['remaining']) {
+            return $this->fail('ยอดรับเงินเกินยอดคงเหลือ ฿'.money($s['remaining'] / 100));
+        }
+        if (! isset(self::payment_channels()[$channel])) {
+            return $this->fail('เลือกช่องทางที่รับเงิน');
+        }
+        $transferred = $this->transfer_time($form['transferred_at'] ?? '');
+        if (! $transferred) {
+            return $this->fail('ระบุวันเวลาที่รับเงิน และต้องไม่เกินเวลาปัจจุบัน');
+        }
+        if (! is_string($note) || mb_strlen($note) > 1000) {
+            return $this->fail('หมายเหตุยาวเกิน 1,000 ตัวอักษร');
+        }
+        foreach ($s['payments'] as $other) {
+            if ($other['status'] === 'approved' && $this->cents($other['reported_amount']) === $this->cents($amount) && ! $ack) {
+                return $this->fail('การจองนี้รับเงิน ฿'.money($other['reported_amount']).' ไปแล้ว ('.$other['reference'].') ถ้าเป็นเงินคนละก้อนจริง ให้ติ๊กยืนยันแล้วบันทึกอีกครั้ง');
+            }
+        }
+        if ($file) {
+            if (DB::table('payments')->where('slip_hash', $file['hash'])->whereIn('status', ['pending', 'approved'])->count()) {
+                return $this->fail('ไฟล์สลิปนี้ใช้ยืนยันรับเงินไปแล้ว อาจเป็นเงินก้อนเดียวกัน');
+            }
+        }
+        $actor = session('admin_id') ?: null;
+        $now = date('Y-m-d H:i:s');
+        $this->soft(fn () => DB::table('payments')->where('booking_id', $id)->where('status', 'awaiting_upload')->update(['status' => 'expired']));
+        $p = ['booking_id' => $id, 'reference' => 'PAY-'.strtoupper(bin2hex(random_bytes(8))), 'kind' => $kind, 'expected_amount' => $amount, 'reported_amount' => $amount, 'status' => 'approved', 'account_snapshot' => json_encode($this->account(), JSON_UNESCAPED_UNICODE), 'expires_at' => $now, 'created_at' => $now, 'transferred_at' => $transferred, 'channel' => $channel, 'submitted_at' => $now, 'slip_path' => $file['path'] ?? null, 'slip_hash' => $file['hash'] ?? null, 'review_note' => trim($note), 'reviewed_by' => $actor, 'reviewed_at' => $now, 'recorded_by' => $actor];
+        $p['id'] = $this->soft(fn () => DB::table('payments')->insertGetId($p));
+        if (! $p['id']) {
+            return $this->fail('บันทึกไม่สำเร็จ กรุณาลองใหม่');
+        }
+        if ($file) {
+            $claimed = $this->soft(fn () => DB::affectingStatement('INSERT IGNORE INTO payment_slip_claims (slip_hash,payment_id) VALUES (?,?)', [$file['hash'], $p['id']]));
+            if ($claimed !== 1) {
+                return $this->fail('สลิปนี้มีรายการอื่นรับไว้แล้ว');
+            }
+        }
+        $receipt = 'RCT-'.date('Ymd').'-'.str_pad($p['id'], 6, '0', STR_PAD_LEFT);
+        $this->soft(fn () => DB::table('payments')->where('id', $p['id'])->update(['receipt_reference' => $receipt, 'receipt_snapshot' => $this->receipt_snapshot($id, $s, $p, ['kind' => $kind, 'channel' => $channel, 'transferred_at' => $transferred], $now)]));
+        $this->event($id, 'ทีมงานบันทึกรับเงิน'.self::payment_kinds()[$kind].' ฿'.money($amount).' ('.self::payment_channels()[$channel].') และออกใบเสร็จ '.$receipt, $actor);
+
+        return $this->finish();
+    }
+
+    /**
+     * Undoes an approved payment: it stops counting toward the bill and its receipt is withdrawn. The row stays,
+     * marked voided with who, when and why. Its slip is released so it can be checked against another payment.
+     */
+    public function void_payment($id, $paymentId, $reason)
+    {
+        $b = $this->lock($id);
+        $p = DB::table('payments')->where('booking_id', $id)->where('id', $paymentId)->first();
+        if (! $b || ! $p || $p['status'] !== 'approved') {
+            return $this->fail('ยกเลิกได้เฉพาะรายการที่รับเงินแล้ว');
+        }
+        $reason = is_string($reason) ? trim($reason) : '';
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            return $this->fail('กรุณาระบุเหตุผลที่ยกเลิกการรับเงิน (ไม่เกิน 500 ตัวอักษร)');
+        }
+        $actor = session('admin_id') ?: null;
+        $this->soft(fn () => DB::table('payments')->where('id', $p['id'])->update(['status' => 'voided', 'voided_by' => $actor, 'voided_at' => date('Y-m-d H:i:s'), 'void_reason' => $reason]));
+        $this->soft(fn () => DB::table('payment_slip_claims')->where('payment_id', $p['id'])->delete());
+        $this->event($id, 'ยกเลิกการรับเงิน ฿'.money($p['reported_amount']).' และใบเสร็จ '.$p['receipt_reference'].' · เหตุผล: '.$reason, $actor);
+
+        return $this->finish();
+    }
+
+    /**
+     * Brings the issued invoice in line with an edited booking, inside the caller's transaction (booking locked).
+     * The total follows the new bill; the invoice's booking copy, which the invoice page prints, is replaced.
+     * Before anything was paid, a deposit taken from the program's per-person rule follows the new head count.
+     */
+    public function sync_invoice($id)
+    {
+        $invoice = $this->invoice($id);
+        $b = DB::table('bookings')->where('id', $id)->first();
+        if (! $invoice || ! $b) {
+            return;
+        }
+        $snapshot = json_decode($invoice['snapshot'], true) ?: [];
+        $snapshot['booking'] = $b;
+        $bill = $this->bill_total($b);
+        $data = ['total_amount' => $this->decimal($bill), 'snapshot' => json_encode($snapshot, JSON_UNESCAPED_UNICODE)];
+        if ($invoice['deposit_enabled'] && ($snapshot['payment_terms'] ?? '') !== 'custom' && $this->paid($id) === 0) {
+            $package = json_decode($b['package_snapshot'] ?? 'null', true);
+            $perPerson = $package ? ($package['deposit_per_person'] ?? 0) : DB::table('tours')->where('id', $b['tour_id'])->value('deposit_per_person');
+            $data['deposit_amount'] = $this->decimal(min($bill, $this->cents($perPerson ?? 0) * (int) $b['traveler_count']));
+        }
+        $this->soft(fn () => DB::table('invoices')->where('id', $invoice['id'])->update($data));
+        // A transfer the customer started was priced on the old bill.
+        $this->soft(fn () => DB::table('payments')->where('booking_id', $id)->where('status', 'awaiting_upload')->update(['status' => 'expired']));
+    }
+
     /** $transfer holds the channel and transfer time ('Y-m-d\TH:i') the admin read off the slip; required to approve. */
     public function review($id, $paymentId, $decision, $note, $ack = false, array $transfer = [])
     {
@@ -489,21 +647,26 @@ class BillingRepository
             if (! in_array($channel, ['bank', 'promptpay'], true)) {
                 return $this->fail('เลือกช่องทางที่ลูกค้าโอนตามสลิป');
             }
-            $input = $transfer['transferred_at'] ?? '';
-            $time = DateTime::createFromFormat('!Y-m-d\TH:i', $input);
-            if (! $time || $time->format('Y-m-d\TH:i') !== $input || $time->getTimestamp() > time() + 300) {
+            $transferred = $this->transfer_time($transfer['transferred_at'] ?? '');
+            if (! $transferred) {
                 return $this->fail('ระบุวันเวลาโอนตามสลิป และต้องไม่เกินเวลาปัจจุบัน');
             }
+            // Staff say what the money pays for; left out, the kind the customer chose stays.
+            $kind = ($transfer['kind'] ?? '') !== '' ? $transfer['kind'] : $p['kind'];
+            if (! isset(self::payment_kinds()[$kind])) {
+                return $this->fail('เลือกว่ารับเงินนี้เป็นมัดจำ ส่วนที่เหลือ หรือเต็มจำนวน');
+            }
+            $data['kind'] = $kind;
             $data['channel'] = $channel;
-            $data['transferred_at'] = $time->format('Y-m-d H:i:s');
+            $data['transferred_at'] = $transferred;
             $data['receipt_reference'] = 'RCT-'.date('Ymd').'-'.str_pad($p['id'], 6, '0', STR_PAD_LEFT);
-            $data['receipt_snapshot'] = json_encode(['invoice' => json_decode($s['invoice']['snapshot'], true), 'invoice_reference' => $s['invoice']['reference'], 'charges' => $this->charges($id), 'bill_total' => $s['invoice']['total_amount'], 'payment_reference' => $p['reference'], 'amount' => $p['reported_amount'], 'channel' => $data['channel'], 'transferred_at' => $data['transferred_at'], 'issued_at' => $now], JSON_UNESCAPED_UNICODE);
+            $data['receipt_snapshot'] = $this->receipt_snapshot($id, $s, $p, $data, $now);
         }
         $this->soft(fn () => DB::table('payments')->where('id', $p['id'])->update($data));
         if ($decision === 'reject') {
             $this->soft(fn () => DB::table('payment_slip_claims')->where('payment_id', $p['id'])->delete());
         }
-        $this->event($id, $decision === 'approve' ? 'ยืนยันรับเงิน ฿'.money($p['reported_amount']).' และออกใบเสร็จ '.$data['receipt_reference'] : 'สลิปไม่ผ่าน: '.$note, $actor);
+        $this->event($id, $decision === 'approve' ? 'ยืนยันรับเงิน'.self::payment_kinds()[$data['kind']].' ฿'.money($p['reported_amount']).' และออกใบเสร็จ '.$data['receipt_reference'] : 'สลิปไม่ผ่าน: '.$note, $actor);
 
         return $this->finish();
     }
